@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Looks at the installed Stenographer and prints one line for each thing. "YOU" marks what only the person can do.
+# Ends with 0 when all works, 1 when something is broken (FAIL), 3 when only the person's step is missing (YOU).
+set -uo pipefail
+[ "$(uname)" = Darwin ] || { echo "Stenographer runs on macOS for now." >&2; exit 2; }
+base="${STENOGRAPHER_HOME:-$HOME/.oma/stenographer}"
+case "$base" in /*) ;; *) base="$PWD/$base" ;; esac
+base="${base%/}"
+export STENOGRAPHER_HOME="$base"
+program="$base/program"; models="$base/cache/models"
+exe="$program/Stenographer.app/Contents/MacOS/Stenographer"
+node="$(cat "$program/node-path" 2>/dev/null || command -v node)"
+
+broken=""; yours=""
+say() { # ok|FAIL|YOU|note, thing, what to do
+  printf '%-4s  %s%s\n' "$1" "$2" "${3:+: $3}"
+  case "$1" in FAIL) broken=1 ;; YOU) yours=1 ;; esac
+}
+read_json() { "$node" -e 'try { const v = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]]; if (v !== undefined) console.log(v) } catch {}' "$1" "$2" 2>/dev/null; }
+
+status="$base/data/status.json"
+job="$(launchctl print "gui/$(id -u)/oma.stenographer" 2>/dev/null | awk '$1 == "pid" && $2 == "=" { print $3; exit }')"
+# The app stops writing while its menu is open, hence the minutes.
+running=""; [ -z "$job" ] || [ -z "$(find "$status" -mmin -5 2>/dev/null)" ] || [ "$(read_json "$status" pid)" != "$job" ] || running=1
+
+if "$program/stenographer" list >/dev/null 2>&1; then say ok command; else say FAIL command "run up"; fi
+# The app reads the settings and says in status.json what is wrong with them.
+said="$(read_json "$status" lastError)"
+if [ -z "$running" ]; then say note settings "the app does not run, so nobody has read them"
+else case "$said" in config.json*) say FAIL settings "$said" ;; *) say ok settings ;; esac; fi
+if [ -x "$exe" ]; then say ok "app built"; else say FAIL "app built" "run up"; fi
+if [ -n "$running" ]; then say ok "app running"; else say FAIL "app running" "run up; see $base/cache/logs/app.log"; fi
+
+if [ ! -f "$base/data/setup-done" ]; then say YOU microphone "choose \"Finish setting up…\" in the menu of Stenographer"
+elif [ "$(read_json "$status" microphone)" = allowed ]; then say ok microphone
+else say YOU microphone "System Settings → Privacy & Security → Microphone: turn on Stenographer"; fi
+say note "system audio" "macOS does not tell; if the others are missing from a text, look in Privacy & Security"
+[ "$(read_json "$status" accessibility)" = allowed ] || say note accessibility "not allowed, so every meeting is called \"Meeting\""
+
+hub="${HF_HUB_CACHE:-${HF_HOME:-$HOME/.cache/huggingface}/hub}"
+repo="$(cd "$(dirname "$0")" && pwd -P)"
+whisper_rev="$(sed -n "s/^WHISPER_REVISION = '\(.*\)'$/\1/p" "$repo/speech/models.py")"
+made="$base/cache/python/$(shasum -a 256 "$program/current/speech/requirements.txt" 2>/dev/null | cut -c1-16)"
+# `up` puts a file in its place only when it is whole, so one that is missing is a download cut off or never made.
+lacks=""
+[ -s "$models/silero_vad.onnx" ] || lacks="$lacks, silero_vad.onnx"
+[ -s "$models/torch/hub/checkpoints/b6-vox2-lm.pt" ] || lacks="$lacks, the voice weights"
+[ -s "$models/redimnet2/hubconf.py" ] || lacks="$lacks, the voice model"
+[ -s "$hub/models--mlx-community--whisper-large-v3-mlx/snapshots/$whisper_rev/weights.npz" ] || lacks="$lacks, Whisper"
+[ -f "$made/made" ] || lacks="$lacks, the Python of the speech program"
+if [ -z "$lacks" ]; then say ok models; else say FAIL models "not all here: ${lacks#, }; run up, which finishes it"; fi
+speaker=1
+for f in config.yaml embedding/pytorch_model.bin segmentation/pytorch_model.bin plda/plda.npz plda/xvec_transform.npz; do
+  [ -s "$models/community-1/$f" ] || speaker=""
+done
+if [ -n "$speaker" ]; then say ok "speaker model"
+else say YOU "speaker model" "accept the terms of pyannote/speaker-diarization-community-1 on huggingface.co, sign in, run up"; fi
+
+failed="$(grep -lE '"status" *: *"failed"' "$base"/data/meetings/*/*/meeting.json 2>/dev/null | wc -l | tr -d ' ')"
+if [ "$failed" = 0 ]; then say ok "failed meetings"; else say FAIL "failed meetings" "$failed; see them in the window and try again"; fi
+
+port="$(read_json "$base/config/config.json" port)"; port="${port:-4741}"
+# Whatever else answers on the port then is not the app's window.
+if [ -z "$running" ]; then say note "window page" "the app does not run, so it serves none"
+elif [ "$(read_json "$status" page)" = "port taken" ]; then say FAIL "window page" "another program has port $port; change \"port\" in $base/config/config.json"
+elif curl -fsS -m 3 -o /dev/null "http://127.0.0.1:$port/api/status" 2>/dev/null; then say ok "window page"
+else say FAIL "window page" "nothing answers on 127.0.0.1:$port; the app runs it"; fi
+[ -z "$broken" ] || exit 1
+[ -z "$yours" ] || exit 3

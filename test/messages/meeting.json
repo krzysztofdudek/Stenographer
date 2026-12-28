@@ -1,0 +1,420 @@
+{
+  "cases": [
+    {
+      "name": "just begun",
+      "writer": "app",
+      "meeting": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "started": "2031-03-10T09:00:00.000Z",
+        "app": "Microsoft Teams",
+        "area": "Work",
+        "tracks": {
+          "mic": [],
+          "app": []
+        },
+        "status": "recording"
+      }
+    },
+    {
+      "name": "recording",
+      "writer": "app",
+      "meeting": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "started": "2031-03-10T09:00:00.000Z",
+        "app": "Microsoft Teams",
+        "area": "Work",
+        "tracks": {
+          "mic": [
+            {
+              "file": "Recording - microphone 001.caf",
+              "at": 0
+            },
+            {
+              "file": "Recording - microphone 002.caf",
+              "at": 300.5
+            }
+          ],
+          "app": [
+            {
+              "file": "Recording - call 001.caf",
+              "at": 0
+            }
+          ]
+        },
+        "windows": [
+          "Meeting compact view | Sprint review"
+        ],
+        "status": "recording"
+      }
+    },
+    {
+      "name": "by hand",
+      "writer": "app",
+      "meeting": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "started": "2031-03-10T09:00:00.000Z",
+        "app": "manual",
+        "area": "Work",
+        "ended": "2031-03-10T09:00:12.000Z",
+        "tracks": {
+          "mic": [
+            {
+              "file": "Recording - microphone 001.caf",
+              "at": 0
+            },
+            {
+              "file": "Recording - microphone 002.caf",
+              "at": 300.5
+            }
+          ],
+          "app": [
+            {
+              "file": "Recording - call 001.caf",
+              "at": 0
+            }
+          ]
+        },
+        "status": "recorded"
+      }
+    },
+    {
+      "name": "recorded",
+      "writer": "app",
+      "meeting": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "started": "2031-03-10T09:00:00.000Z",
+        "app": "Microsoft Teams",
+        "area": "Work",
+        "ended": "2031-03-10T09:30:00.000Z",
+        "tracks": {
+          "mic": [
+            {
+              "file": "Recording - microphone 001.caf",
+              "at": 0
+            },
+            {
+              "file": "Recording - microphone 002.caf",
+              "at": 300.5
+            }
+          ],
+          "app": [
+            {
+              "file": "Recording - call 001.caf",
+              "at": 0
+            }
+          ]
+        },
+        "windows": [
+          "Meeting compact view | Sprint review"
+        ],
+        "status": "recorded"
+      }
+    },
+    {
+      "name": "waits for models",
+      "writer": "command",
+      "meeting": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "started": "2031-03-10T09:00:00.000Z",
+        "app": "Microsoft Teams",
+        "area": "Work",
+        "ended": "2031-03-10T09:30:00.000Z",
+        "tracks": {
+          "mic": [
+            {
+              "file": "Recording - microphone 001.caf",
+              "at": 0
+            },
+            {
+              "file": "Recording - microphone 002.caf",
+              "at": 300.5
+            }
+          ],
+          "app": [
+            {
+              "file": "Recording - call 001.caf",
+              "at": 0
+            }
+          ]
+        },
+        "windows": [
+          "Meeting compact view | Sprint review"
+        ],
+        "status": "recorded",
+        "waits": "models",
+        "error": "the speaker model is missing, run up"
+      }
+    },
+    {
+      "name": "waits for settings",
+      "writer": "command",
+      "meeting": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "started": "2031-03-10T09:00:00.000Z",
+        "app": "Microsoft Teams",
+        "area": "Work",
+        "ended": "2031-03-10T09:30:00.000Z",
+        "tracks": {
+          "mic": [
+            {
+              "file": "Recording - microphone 001.caf",
+              "at": 0
+            },
+            {
+              "file": "Recording - microphone 002.caf",
+              "at": 300.5
+            }
+          ],
+          "app": [
+            {
+              "file": "Recording - call 001.caf",
+              "at": 0
+            }
+          ]
+        },
+        "windows": [
+          "Meeting compact view | Sprint review"
+        ],
+        "status": "recorded",
+        "waits": "settings",
+        "error": "config.json cannot be read"
+      }
+    },
+    {
+      "name": "transcribing",
+      "writer": "command",
+      "meeting": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "started": "2031-03-10T09:00:00.000Z",
+        "app": "Microsoft Teams",
+        "area": "Work",
+        "ended": "2031-03-10T09:30:00.000Z",
+        "tracks": {
+          "mic": [
+            {
+              "file": "Recording - microphone 001.caf",
+              "at": 0
+            },
+            {
+              "file": "Recording - microphone 002.caf",
+              "at": 300.5
+            }
+          ],
+          "app": [
+            {
+              "file": "Recording - call 001.caf",
+              "at": 0
+            }
+          ]
+        },
+        "windows": [
+          "Meeting compact view | Sprint review"
+        ],
+        "status": "transcribing",
+        "attempts": 1,
+        "waits": null,
+        "error": null
+      }
+    },
+    {
+      "name": "done",
+      "writer": "command",
+      "meeting": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "started": "2031-03-10T09:00:00.000Z",
+        "app": "Microsoft Teams",
+        "area": "Work",
+        "ended": "2031-03-10T09:30:00.000Z",
+        "tracks": {
+          "mic": [
+            {
+              "file": "Recording - microphone 001.caf",
+              "at": 0
+            },
+            {
+              "file": "Recording - microphone 002.caf",
+              "at": 300.5
+            }
+          ],
+          "app": [
+            {
+              "file": "Recording - call 001.caf",
+              "at": 0
+            }
+          ]
+        },
+        "windows": [
+          "Meeting compact view | Sprint review"
+        ],
+        "status": "done",
+        "title": "Sprint review",
+        "attempts": 1,
+        "waits": null,
+        "error": null,
+        "transcribed": "2031-03-10T09:41:00.000Z",
+        "utterances": 42,
+        "speakers": {
+          "Alice": "mic:0",
+          "Bob": "app:0",
+          "Speaker 1": "app:1",
+          "Carol": null
+        },
+        "manual": {
+          "app:0": "Bob"
+        },
+        "absent": [
+          "Dan"
+        ],
+        "copy": "/tmp/world/notes/Work/2031.03.10 09.00 - Sprint review",
+        "copyError": null
+      }
+    },
+    {
+      "name": "done, the copy failed",
+      "writer": "command",
+      "meeting": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "started": "2031-03-10T09:00:00.000Z",
+        "app": "Microsoft Teams",
+        "area": "Work",
+        "ended": "2031-03-10T09:30:00.000Z",
+        "tracks": {
+          "mic": [
+            {
+              "file": "Recording - microphone 001.caf",
+              "at": 0
+            },
+            {
+              "file": "Recording - microphone 002.caf",
+              "at": 300.5
+            }
+          ],
+          "app": [
+            {
+              "file": "Recording - call 001.caf",
+              "at": 0
+            }
+          ]
+        },
+        "windows": [
+          "Meeting compact view | Sprint review"
+        ],
+        "status": "done",
+        "title": "Sprint review",
+        "attempts": 1,
+        "waits": null,
+        "error": null,
+        "transcribed": "2031-03-10T09:41:00.000Z",
+        "utterances": 42,
+        "speakers": {
+          "Alice": "mic:0",
+          "Bob": "app:0",
+          "Speaker 1": "app:1",
+          "Carol": null
+        },
+        "manual": {
+          "app:0": "Bob"
+        },
+        "absent": [
+          "Dan"
+        ],
+        "copy": null,
+        "copyError": "the folder cannot be written"
+      }
+    },
+    {
+      "name": "empty",
+      "writer": "command",
+      "meeting": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "started": "2031-03-10T09:00:00.000Z",
+        "app": "Microsoft Teams",
+        "area": "Work",
+        "ended": "2031-03-10T09:30:00.000Z",
+        "tracks": {
+          "mic": [
+            {
+              "file": "Recording - microphone 001.caf",
+              "at": 0
+            },
+            {
+              "file": "Recording - microphone 002.caf",
+              "at": 300.5
+            }
+          ],
+          "app": [
+            {
+              "file": "Recording - call 001.caf",
+              "at": 0
+            }
+          ]
+        },
+        "windows": [
+          "Meeting compact view | Sprint review"
+        ],
+        "status": "empty",
+        "attempts": 1,
+        "transcribed": "2031-03-10T09:31:00.000Z",
+        "utterances": 0
+      }
+    },
+    {
+      "name": "failed",
+      "writer": "command",
+      "meeting": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "started": "2031-03-10T09:00:00.000Z",
+        "app": "Microsoft Teams",
+        "area": "Work",
+        "ended": "2031-03-10T09:30:00.000Z",
+        "tracks": {
+          "mic": [
+            {
+              "file": "Recording - microphone 001.caf",
+              "at": 0
+            },
+            {
+              "file": "Recording - microphone 002.caf",
+              "at": 300.5
+            }
+          ],
+          "app": [
+            {
+              "file": "Recording - call 001.caf",
+              "at": 0
+            }
+          ]
+        },
+        "windows": [
+          "Meeting compact view | Sprint review"
+        ],
+        "status": "failed",
+        "attempts": 3,
+        "waits": null,
+        "error": "transcription cut off three times"
+      }
+    },
+    {
+      "name": "imported",
+      "writer": "command",
+      "meeting": {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "started": "2031-03-09T12:34:06.000Z",
+        "ended": "2031-03-09T13:00:00.000Z",
+        "app": "import",
+        "area": "Private",
+        "title": null,
+        "source": "/tmp/world/2031-03-09 12-34-06.mp4",
+        "tracks": {
+          "mixed": [
+            {
+              "file": "Recording.wav",
+              "at": 0
+            }
+          ]
+        },
+        "status": "recorded"
+      }
+    }
+  ]
+}

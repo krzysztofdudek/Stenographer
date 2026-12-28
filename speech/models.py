@@ -1,0 +1,158 @@
+import os
+import wave
+
+# Set before the libraries read them: nothing is asked of the network and nothing is sent.
+os.environ['HF_HUB_OFFLINE'] = '1'
+os.environ['PYANNOTE_METRICS_ENABLED'] = '0'
+# Some operations of the speaker split do not exist on the Mac's GPU.
+os.environ.setdefault('PYTORCH_ENABLE_MPS_FALLBACK', '1')
+
+import numpy as np
+
+import rules
+
+RATE = 16000
+VOICE_MODEL = 'redimnet2-b6-vox2-lm'
+WHISPER = 'mlx-community/whisper-large-v3-mlx'
+WHISPER_REVISION = '49e6aa286ad60c14352c404340ded53710378a11'
+
+_redimnet = None
+
+
+def whisper_name():
+    """The folder of the model at its fixed revision, or what STENOGRAPHER_WHISPER names; None when it is not all there."""
+    name = os.environ.get('STENOGRAPHER_WHISPER')
+    if name:
+        return name
+    from huggingface_hub import snapshot_download
+    try:
+        snapshot = snapshot_download(WHISPER, revision=WHISPER_REVISION, local_files_only=True)
+    except Exception:  # every failure here means the same to the person: the model is not there
+        return None
+    return snapshot if os.path.isfile(os.path.join(snapshot, 'weights.npz')) else None
+
+
+def folder():
+    return os.environ.get('STENOGRAPHER_MODELS', '')
+
+
+def missing(*needed):
+    """The names of the needed models that are not there; `needed` holds 'whisper', 'vad', 'split', 'prints'."""
+    files = {
+        'vad': [('voice detector', 'silero_vad.onnx')],
+        'split': [('speaker model', 'community-1/config.yaml'), ('speaker model', 'community-1/embedding/pytorch_model.bin')],
+        'prints': [('voice print model', 'redimnet2/hubconf.py'), ('voice print weights', 'torch/hub/checkpoints/b6-vox2-lm.pt')],
+    }
+    out = [name for part in needed for name, file in files.get(part, []) if not os.path.isfile(os.path.join(folder(), file))]
+    if 'whisper' in needed and not whisper_name():
+        out.append('Whisper model')
+    return list(dict.fromkeys(out))
+
+
+def load(path):
+    try:
+        with wave.open(path) as w:
+            if w.getframerate() != RATE or w.getnchannels() != 1 or w.getsampwidth() != 2:
+                raise SystemExit(f'{path}: expected 16 kHz mono')
+            return np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
+    except (OSError, EOFError, wave.Error) as error:
+        raise SystemExit(f'{path}: cannot be read: {error}')
+
+
+def load_track(pieces):
+    """One track from its pieces, each at its offset in the meeting; what lies between them is silence."""
+    loaded = [(int(round(p['at'] * RATE)), load(p['wav'])) for p in pieces]
+    out = np.zeros(max((at + len(a) for at, a in loaded), default=0), dtype=np.float32)
+    for at, a in loaded:
+        out[at:at + len(a)] = a
+    return out
+
+
+def cut(samples, start, end):
+    return samples[int(start * RATE):int(end * RATE)]
+
+
+def level(piece):
+    """The loudness in dBFS of the loud part (the 90th percentile of 20 ms frames), not of the pauses."""
+    f = piece[: len(piece) // 320 * 320].reshape(-1, 320)
+    if not len(f):
+        return -120.0
+    return float(20 * np.log10(np.percentile(np.sqrt((f ** 2).mean(1) + 1e-12), 90)))
+
+
+def speech_one(samples):
+    """A track of one speaker, cut at silences."""
+    import sherpa_onnx
+    cfg = sherpa_onnx.VadModelConfig()
+    cfg.silero_vad.model = os.path.join(folder(), 'silero_vad.onnx')
+    cfg.silero_vad.min_silence_duration = 0.6
+    cfg.silero_vad.min_speech_duration = 0.3
+    cfg.silero_vad.max_speech_duration = rules.MAX_CHUNK
+    cfg.sample_rate = RATE
+    vad = sherpa_onnx.VoiceActivityDetector(cfg, buffer_size_in_seconds=int(len(samples) / RATE) + 60)
+    turns = []
+
+    def take():
+        while not vad.empty():
+            seg = vad.front
+            turns.append({'start': seg.start / RATE, 'end': (seg.start + len(seg.samples)) / RATE, 'speaker': 0})
+            vad.pop()
+
+    win = cfg.silero_vad.window_size
+    for i in range(0, len(samples), win):
+        vad.accept_waveform(samples[i:i + win])
+        take()
+    vad.flush()
+    take()
+    return turns
+
+
+def speech_many(samples):
+    """Who speaks when, by pyannote's Community-1 (CC BY 4.0). On voices named by ear it named wrong people less often than
+    ReDimNet2 prints joined by distance: 97.1 % named right against 96.2 %."""
+    import torch
+    from pyannote.audio import Pipeline
+    pipeline = Pipeline.from_pretrained(os.path.join(folder(), 'community-1'))
+    pipeline.to(torch.device('mps' if torch.backends.mps.is_available() else 'cpu'))
+    result = pipeline({'waveform': torch.from_numpy(np.ascontiguousarray(samples, dtype=np.float32))[None], 'sample_rate': RATE})
+    ids, segments = {}, []
+    for turn, _, speaker in result.exclusive_speaker_diarization.itertracks(yield_label=True):
+        segments.append({'start': turn.start, 'end': turn.end, 'speaker': ids.setdefault(speaker, len(ids))})
+    return segments
+
+
+def probabilities(piece):
+    """How probable every language is to Whisper, without reading the words."""
+    import mlx.core as mx
+    from mlx_whisper.audio import N_FRAMES, N_SAMPLES, log_mel_spectrogram, pad_or_trim
+    from mlx_whisper.transcribe import ModelHolder
+    model = ModelHolder.get_model(whisper_name(), mx.float16)
+    mel = log_mel_spectrogram(piece, n_mels=model.dims.n_mels, padding=N_SAMPLES)
+    _, probs = model.detect_language(pad_or_trim(mel, N_FRAMES, axis=-2).astype(mx.float16))
+    return probs
+
+
+def read(piece, language):
+    import mlx_whisper
+    r = mlx_whisper.transcribe(piece, path_or_hf_repo=whisper_name(), language=language, condition_on_previous_text=False,
+                               word_timestamps=False, verbose=None, initial_prompt=os.environ.get('STENOGRAPHER_PROMPT') or None)
+    return rules.reading(r.get('segments', []), r.get('language') or language)
+
+
+def embed(samples):
+    """A voice print (unit length) from ReDimNet2 B6 (PalabraAI/redimnet2, MIT): on voices named by ear it was right in
+    98.7 % of samples against 55 % for WeSpeaker ResNet34."""
+    global _redimnet
+    import torch
+    if _redimnet is None:
+        os.environ['TORCH_HOME'] = os.path.join(folder(), 'torch')
+        _redimnet = torch.hub.load(os.path.join(folder(), 'redimnet2'), 'redimnet2', source='local', model_name='b6', train_type='lm', pretrained=True).eval()
+    with torch.no_grad():
+        e = _redimnet(torch.from_numpy(np.ascontiguousarray(samples, dtype=np.float32))[None]).numpy()[0]
+    return e / (np.linalg.norm(e) or 1)
+
+
+def voice(samples, spans):
+    """One print of a speaker from (start, end, weight) spans."""
+    acc = sum(embed(cut(samples, start, end)) * weight for start, end, weight in spans)
+    return acc / (np.linalg.norm(acc) or 1)

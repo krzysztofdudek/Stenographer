@@ -1,0 +1,217 @@
+lawcheck: 0.1.0
+
+required: ["src/**", "sim/**", "app/**", "test/**", "speech/**"]
+
+rules:
+  nothing-from-outside:
+    why: "A ring that reaches a package, a Node module or the machine can run in no world. docs/architecture.md"
+  time-and-chance-through-ports:
+    why: "A hidden clock, timer or random number makes tests wait, or fail at midnight. docs/architecture.md"
+  refusals-are-returned:
+    why: "A refusal is a value, so every exception is a defect; throw only fault(…). docs/architecture.md"
+  faults-reach-the-door:
+    why: "A swallowed fault loses a recording. docs/architecture.md"
+  port-has-two-sides:
+    why: "Without one contract on a real and a simulated side the world lies. docs/architecture.md"
+  areas-apart:
+    why: "Another area is reached through offers.ts, in one direction, so the rest of it can change. docs/architecture.md"
+  app-does-not-know-the-simulator:
+    why: "Code that asks whether it is simulated runs for people what no test ran. docs/architecture.md"
+  nothing-leaves:
+    why: "The sound goes nowhere (R2), so no address beyond this computer. docs/architecture.md"
+  app-keeps-to-its-files:
+    why: "Transcripts, voices, answers and samples are the command's; the app hands it the work. docs/architecture.md"
+  drawing-only-draws:
+    why: "The icon is drawn from one file that anybody may replace, so it holds the six drawings and reaches nothing. docs/architecture.md"
+  no-packages:
+    why: "up installs no npm, so the command imports only node: and its own files. docs/architecture.md"
+  speech-rules-import-nothing:
+    why: "The rules of speech are tested without models, so they import no package. docs/architecture.md"
+  tests-never-wait:
+    why: "A wait is too long on a fast machine and too short on a busy one. docs/architecture.md"
+  tests-start-nothing:
+    why: "A test of behaviour runs in one process, which keeps the suite fast. docs/architecture.md"
+  invented-only:
+    why: "A real person or address in a world or a test can leak or be written to. docs/architecture.md"
+  document-names-the-law:
+    why: "What the document does not name nobody can read the reason for. docs/architecture.md"
+
+types:
+  domain:
+    about: "What the product knows and decides. Pure."
+    paths: ["src/*/domain/**"]
+    rules: [nothing-from-outside, time-and-chance-through-ports, refusals-are-returned, faults-reach-the-door, areas-apart, app-does-not-know-the-simulator, nothing-leaves, no-packages]
+    may_use: [domain, offers]
+  offers:
+    about: "All that other areas see of an area."
+    paths: ["src/*/offers.ts"]
+    rules: [nothing-from-outside, time-and-chance-through-ports, faults-reach-the-door, areas-apart, app-does-not-know-the-simulator, nothing-leaves, no-packages]
+    may_use: [domain, port, use-case]
+  port:
+    about: "One thing needed from outside."
+    paths: ["src/*/ports/*.ts"]
+    rules: [nothing-from-outside, time-and-chance-through-ports, faults-reach-the-door, port-has-two-sides, areas-apart, app-does-not-know-the-simulator, nothing-leaves, no-packages]
+    may_use: [domain, port, offers]
+  use-case:
+    about: "One thing a person can do; gives a result or a named refusal."
+    paths: ["src/*/use-cases/**"]
+    rules: [nothing-from-outside, time-and-chance-through-ports, refusals-are-returned, faults-reach-the-door, areas-apart, app-does-not-know-the-simulator, nothing-leaves, no-packages]
+    may_use: [domain, port, use-case, offers]
+  screen-state:
+    about: "What a screen shows and allows, as data."
+    paths: ["src/*/screens/*.state.ts"]
+    rules: [nothing-from-outside, time-and-chance-through-ports, faults-reach-the-door, areas-apart, app-does-not-know-the-simulator, nothing-leaves, no-packages]
+    may_use: [domain, screen-state, offers]
+  page:
+    about: "Draws the state in the browser and decides nothing."
+    paths: ["src/page/**"]
+    rules: [time-and-chance-through-ports, app-does-not-know-the-simulator, nothing-leaves, no-packages]
+    may_use: [page]
+  adapter:
+    about: "The real side of one port."
+    paths: ["src/*/adapters/**", "!src/shared/adapters/{clock,ids}/**"]
+    rules: [time-and-chance-through-ports, faults-reach-the-door, port-has-two-sides, areas-apart, app-does-not-know-the-simulator, nothing-leaves, no-packages]
+    may_use: [domain, port, adapter]
+  adapter-of-time-and-chance:
+    about: "Alone asks for the time or chance."
+    paths: ["src/shared/adapters/{clock,ids}/**"]
+    rules: [faults-reach-the-door, port-has-two-sides, areas-apart, app-does-not-know-the-simulator, nothing-leaves, no-packages]
+    may_use: [port]
+  composition:
+    about: "makeApp(ports), shared by the shipped program and the simulator."
+    paths: ["src/app.ts"]
+    rules: [nothing-from-outside, time-and-chance-through-ports, faults-reach-the-door, app-does-not-know-the-simulator, nothing-leaves, no-packages]
+    may_use: [domain, port, use-case, screen-state, offers]
+  door:
+    about: "How a call enters; catches faults."
+    paths: ["src/doors/**"]
+    rules: [time-and-chance-through-ports, app-does-not-know-the-simulator, nothing-leaves, no-packages]
+    may_use: [composition, screen-state, page, door]
+  program:
+    about: "Hands the real sides to the composition."
+    paths: ["src/main.ts"]
+    rules: [time-and-chance-through-ports, app-does-not-know-the-simulator, nothing-leaves, no-packages]
+    may_use: [composition, door, adapter, adapter-of-time-and-chance]
+  app-rules:
+    about: "When to record, cut, keep and drop, and what the menu shows. Pure."
+    paths: ["app/rules/**"]
+    rules: [time-and-chance-through-ports, app-does-not-know-the-simulator, nothing-leaves, app-keeps-to-its-files]
+    may_use: [app-rules]
+  app-port:
+    about: "What the app needs from the Mac."
+    paths: ["app/ports/**"]
+    rules: [app-does-not-know-the-simulator, nothing-leaves, app-keeps-to-its-files]
+    may_use: [app-rules, app-port]
+  app-shell:
+    about: "Menu, window and icon."
+    paths: ["app/shell/**"]
+    rules: [time-and-chance-through-ports, app-does-not-know-the-simulator, nothing-leaves, app-keeps-to-its-files]
+    may_use: [app-rules, app-port, app-shell]
+  drawing:
+    about: "The app's one drawing: its icon and the states of the menu bar."
+    paths: ["app/drawing/**"]
+    rules: [drawing-only-draws]
+    may_use: []
+  app-mac:
+    about: "The real sides of the app; alone opens the microphone."
+    paths: ["app/mac/**"]
+    rules: [app-does-not-know-the-simulator, nothing-leaves, app-keeps-to-its-files]
+    may_use: [app-rules, app-port, app-mac]
+  app-program:
+    about: "Hands the real sides to the shell."
+    paths: ["app/program/**"]
+    rules: [app-does-not-know-the-simulator, nothing-leaves, app-keeps-to-its-files]
+    may_use: [app-shell, app-port, app-mac]
+  speech-rules:
+    about: "Joins, chooses the surer reading, drops made-up sentences. Pure."
+    paths: ["speech/rules.py", "speech/phrases.json"]
+    rules: [app-does-not-know-the-simulator, nothing-leaves, speech-rules-import-nothing]
+    may_use: [speech-rules]
+  speech-models:
+    about: "Whisper, the speaker split and the prints."
+    paths: ["speech/models.py"]
+    rules: [app-does-not-know-the-simulator, nothing-leaves]
+    may_use: [speech-rules]
+  speech-program:
+    about: "Joins the speech rules and models."
+    paths: ["speech/main.py", "speech/requirements.txt"]
+    rules: [app-does-not-know-the-simulator, nothing-leaves]
+    may_use: [speech-rules, speech-models]
+  setup:
+    about: "Installs, looks and takes away."
+    paths: ["up", "check", "off"]
+    language: bash
+    rules: [app-does-not-know-the-simulator, no-packages]
+    may_use: [program]
+  simulated-side:
+    about: "The made-up side of a port."
+    paths: ["sim/ports/**"]
+    rules: [nothing-from-outside, time-and-chance-through-ports, invented-only]
+    may_use: [domain, port, simulated-side, pace]
+  simulated-mac:
+    about: "Made-up sides of app-port."
+    paths: ["sim/app/**"]
+    rules: [invented-only]
+    may_use: [app-rules, app-port, app-shell, simulated-mac]
+  pace:
+    about: "How long things take; holds one halfway."
+    paths: ["sim/pace.ts"]
+    rules: [nothing-from-outside, invented-only]
+    may_use: []
+  real-only:
+    about: "Makes a world's folder and its always-real ports, and takes it away."
+    paths: ["sim/real-only.ts"]
+    rules: [time-and-chance-through-ports, port-has-two-sides, invented-only]
+    may_use: [port, adapter]
+  world:
+    about: "Who lives in a world and what happened before."
+    paths: ["sim/worlds/**"]
+    rules: [nothing-from-outside, time-and-chance-through-ports, invented-only]
+    may_use: [simulator]
+  simulator:
+    about: "Opens a world, moves it, plays the app, keeps the journal, checks what always holds."
+    paths: ["sim/*.ts", "!sim/{pace,real-only,main}.ts"]
+    rules: [nothing-from-outside, time-and-chance-through-ports, invented-only]
+    may_use: [domain, port, composition, simulated-side, pace, simulator, real-only]
+  simulator-program:
+    about: "Starts a world."
+    paths: ["sim/main.ts"]
+    rules: [time-and-chance-through-ports, invented-only]
+    may_use: [door, simulator, world]
+  behaviour-test:
+    about: "The domain, and the program in a world."
+    paths: ["test/behaviour/**"]
+    rules: [time-and-chance-through-ports, tests-never-wait, tests-start-nothing, invented-only]
+    may_use: [domain, screen-state, simulator, world, messages]
+  contract:
+    about: "What a port promises, on both sides."
+    paths: ["test/contracts/**"]
+    rules: [time-and-chance-through-ports, port-has-two-sides, tests-never-wait, invented-only]
+    may_use: [domain, port, simulated-side, pace, adapter, adapter-of-time-and-chance, driver, messages]
+  app-test:
+    about: "Both rules with made-up input."
+    paths: ["test/app/**"]
+    rules: [time-and-chance-through-ports, tests-never-wait, invented-only]
+    may_use: [app-rules, speech-rules, messages]
+  messages:
+    about: "Examples of the agreements, read by both sides' tests."
+    paths: ["test/messages/*.json"]
+    rules: [invented-only]
+  whole-test:
+    about: "What ships, and up, check and off among made-up tools."
+    paths: ["test/smoke/**"]
+    rules: [time-and-chance-through-ports, tests-never-wait, invented-only]
+    may_use: [driver, messages]
+  driver:
+    about: "Starts programs; may look again and again."
+    paths: ["test/driver/**"]
+    rules: [invented-only]
+    may_use: [driver]
+  test-tool:
+    about: "The test runner."
+    paths: ["test/run.mjs"]
+    may_use: []
+  law-document:
+    about: "The architecture and the law, which name the same types and rules."
+    paths: ["docs/architecture.md", ".lawcheck/law.yaml"]
+    rules: [document-names-the-law]

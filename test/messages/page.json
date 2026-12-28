@@ -1,0 +1,1191 @@
+{
+  "cases": [
+    {
+      "name": "areas",
+      "method": "GET",
+      "path": "/api/areas",
+      "status": 200,
+      "answer": {
+        "you": "Alice",
+        "areas": [
+          {
+            "name": "Work",
+            "copy": true,
+            "learns": true
+          },
+          {
+            "name": "Private",
+            "copy": false,
+            "learns": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "settings are wrong",
+      "method": "GET",
+      "path": "/api/areas",
+      "status": 400,
+      "answer": {
+        "error": "config.json cannot be read"
+      }
+    },
+    {
+      "name": "the app runs",
+      "method": "GET",
+      "path": "/api/status",
+      "status": 200,
+      "answer": {
+        "updated": "2031-03-10T09:00:00.000Z",
+        "pid": 4321,
+        "recording": null,
+        "transcribing": null,
+        "queued": [],
+        "microphone": "allowed",
+        "accessibility": "allowed",
+        "paused": false,
+        "lastError": "",
+        "setupDone": true,
+        "page": "answers",
+        "running": true,
+        "asks": true
+      }
+    },
+    {
+      "name": "the app has been silent for five minutes",
+      "method": "GET",
+      "path": "/api/status",
+      "status": 200,
+      "answer": {
+        "updated": "2031-03-10T09:00:00.000Z",
+        "pid": 4321,
+        "recording": null,
+        "transcribing": null,
+        "queued": [],
+        "microphone": "allowed",
+        "accessibility": "allowed",
+        "paused": false,
+        "lastError": "",
+        "setupDone": true,
+        "page": "answers",
+        "running": false,
+        "asks": false
+      }
+    },
+    {
+      "name": "no status yet",
+      "method": "GET",
+      "path": "/api/status",
+      "status": 200,
+      "answer": {
+        "running": false,
+        "asks": false
+      }
+    },
+    {
+      "name": "meetings",
+      "method": "GET",
+      "path": "/api/meetings",
+      "status": 200,
+      "answer": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "folder": "2031.03.10 09.00 - Sprint review",
+          "title": "Sprint review",
+          "started": "2031-03-10T09:00:00.000Z",
+          "minutes": 30,
+          "status": "done",
+          "error": null,
+          "waits": null,
+          "copyError": null,
+          "area": "Work",
+          "app": "Microsoft Teams",
+          "speakers": [
+            "Alice",
+            "Bob"
+          ],
+          "audio": false
+        }
+      ]
+    },
+    {
+      "name": "no meetings",
+      "method": "GET",
+      "path": "/api/meetings",
+      "status": 200,
+      "answer": []
+    },
+    {
+      "name": "one meeting",
+      "method": "GET",
+      "path": "/api/meeting?id=00000000-0000-4000-8000-000000000001",
+      "status": 200,
+      "answer": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "folder": "2031.03.10 09.00 - Sprint review",
+        "title": "Sprint review",
+        "started": "2031-03-10T09:00:00.000Z",
+        "minutes": 30,
+        "status": "done",
+        "error": null,
+        "waits": null,
+        "copyError": null,
+        "area": "Work",
+        "app": "Microsoft Teams",
+        "speakers": [
+          "Alice",
+          "Bob"
+        ],
+        "audio": false,
+        "windows": [
+          "Meeting compact view | Sprint review"
+        ],
+        "utterances": [
+          {
+            "i": 0,
+            "start": 2.0,
+            "end": 5.0,
+            "at": "2031-03-10T09:00:02.000Z",
+            "speaker": "Bob",
+            "author": "person",
+            "track": "app",
+            "lang": "en",
+            "text": "Good morning.",
+            "unclear": false
+          }
+        ],
+        "share": {
+          "Bob": 3.0
+        },
+        "manual": [
+          "Bob"
+        ],
+        "length": 5.0
+      }
+    },
+    {
+      "name": "no such meeting",
+      "method": "GET",
+      "path": "/api/meeting?id=nothing",
+      "status": 404,
+      "answer": {
+        "error": "no such meeting"
+      }
+    },
+    {
+      "name": "people",
+      "method": "GET",
+      "path": "/api/people",
+      "status": 200,
+      "answer": {
+        "unnamed": 1,
+        "people": [
+          {
+            "name": "Bob",
+            "me": false,
+            "area": "Work",
+            "meetings": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "title": "Sprint review",
+                "started": "2031-03-10T09:00:00.000Z",
+                "manual": true
+              }
+            ],
+            "last": "2031-03-10T09:00:00.000Z",
+            "voice": {
+              "seconds": 60,
+              "meetings": 2,
+              "current": true
+            },
+            "samples": 1,
+            "clips": [
+              {
+                "clip": "00000000-0000-4000-8000-000000000001/2.00-5.00.wav",
+                "text": "Good morning.",
+                "at": "2031-03-10T10:00:00.000Z",
+                "meeting": "00000000-0000-4000-8000-000000000001"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "nobody yet",
+      "method": "GET",
+      "path": "/api/people",
+      "status": 200,
+      "answer": {
+        "unnamed": 0,
+        "people": []
+      }
+    },
+    {
+      "name": "ears",
+      "method": "GET",
+      "path": "/api/ears",
+      "status": 200,
+      "answer": {
+        "looking": null,
+        "lines": {
+          "named": 3,
+          "all": 5
+        },
+        "checks": {
+          "right": 0,
+          "told": 0
+        },
+        "waiting": 1,
+        "left": [
+          {
+            "why": "little",
+            "voices": 1,
+            "lines": 1
+          }
+        ],
+        "said": null,
+        "writing": false,
+        "question": {
+          "key": "00000000-0000-4000-8000-000000000001@2.00-5.00",
+          "asks": "who",
+          "why": "This voice has no name in 2 meetings. Up to 12 lines wait for it, the most of all.",
+          "guess": "Speaker 1",
+          "other": null,
+          "fit": "possible",
+          "title": "Sprint review",
+          "started": "2031-03-10T09:00:00.000Z",
+          "samples": [
+            {
+              "key": "00000000-0000-4000-8000-000000000001@2.00-5.00",
+              "seconds": 3.0,
+              "text": "Good morning."
+            }
+          ],
+          "before": [],
+          "after": [
+            {
+              "speaker": "Alice",
+              "text": "Hello.",
+              "unclear": false
+            }
+          ],
+          "suggest": [
+            {
+              "name": "Bob",
+              "score": 0.62
+            }
+          ],
+          "here": [
+            "Alice"
+          ]
+        },
+        "people": [
+          "Bob",
+          "Alice"
+        ]
+      }
+    },
+    {
+      "name": "nothing worth asking",
+      "method": "GET",
+      "path": "/api/ears",
+      "status": 200,
+      "answer": {
+        "looking": null,
+        "lines": {
+          "named": 3,
+          "all": 13
+        },
+        "checks": {
+          "right": 0,
+          "told": 0
+        },
+        "waiting": 0,
+        "left": [
+          {
+            "why": "little",
+            "voices": 1,
+            "lines": 1
+          },
+          {
+            "why": "guest",
+            "voices": 1,
+            "lines": 2
+          },
+          {
+            "why": "not sure",
+            "voices": 1,
+            "lines": 1
+          },
+          {
+            "why": "several",
+            "voices": 1,
+            "lines": 3
+          },
+          {
+            "why": "not speech",
+            "voices": 1,
+            "lines": 1
+          },
+          {
+            "why": "no sample",
+            "voices": 1,
+            "lines": 2
+          }
+        ],
+        "said": null,
+        "writing": false,
+        "question": null,
+        "people": [
+          "Bob",
+          "Alice"
+        ]
+      }
+    },
+    {
+      "name": "still looking through the meetings",
+      "method": "GET",
+      "path": "/api/ears",
+      "status": 200,
+      "answer": {
+        "looking": {
+          "read": 120,
+          "all": 500
+        },
+        "lines": {
+          "named": 3,
+          "all": 5
+        },
+        "checks": {
+          "right": 0,
+          "told": 0
+        },
+        "waiting": 1,
+        "left": [
+          {
+            "why": "little",
+            "voices": 1,
+            "lines": 1
+          }
+        ],
+        "said": null,
+        "writing": false,
+        "question": null,
+        "people": [
+          "Bob",
+          "Alice"
+        ]
+      }
+    },
+    {
+      "name": "an answer",
+      "method": "POST",
+      "path": "/api/answer",
+      "sent": {
+        "key": "00000000-0000-4000-8000-000000000001@2.00-5.00",
+        "asks": "who",
+        "guess": "Speaker 1",
+        "label": "Bob"
+      },
+      "status": 200,
+      "answer": {
+        "looking": null,
+        "lines": {
+          "named": 4,
+          "all": 5
+        },
+        "checks": {
+          "right": 0,
+          "told": 0
+        },
+        "waiting": 0,
+        "left": [
+          {
+            "why": "little",
+            "voices": 1,
+            "lines": 1
+          }
+        ],
+        "said": {
+          "text": "This voice is Bob now: 1 line in 1 meeting.",
+          "at": "2031-03-10T09:00:00.000Z"
+        },
+        "writing": false,
+        "question": null,
+        "people": [
+          "Bob",
+          "Alice"
+        ]
+      }
+    },
+    {
+      "name": "an answer to a voice that has changed meanwhile",
+      "method": "POST",
+      "path": "/api/answer",
+      "sent": {
+        "key": "00000000-0000-4000-8000-000000000001@2.00-5.00",
+        "asks": "who",
+        "guess": "Speaker 1",
+        "label": "Bob"
+      },
+      "status": 400,
+      "answer": {
+        "error": "that voice has another name now"
+      }
+    },
+    {
+      "name": "undo",
+      "method": "POST",
+      "path": "/api/undo",
+      "sent": {
+        "at": "2031-03-10T09:00:00.000Z"
+      },
+      "status": 200,
+      "answer": {
+        "looking": null,
+        "lines": {
+          "named": 3,
+          "all": 5
+        },
+        "checks": {
+          "right": 0,
+          "told": 0
+        },
+        "waiting": 1,
+        "left": [
+          {
+            "why": "little",
+            "voices": 1,
+            "lines": 1
+          }
+        ],
+        "said": null,
+        "writing": false,
+        "question": {
+          "key": "00000000-0000-4000-8000-000000000001@2.00-5.00",
+          "asks": "who",
+          "why": "This voice has no name in 2 meetings. Up to 12 lines wait for it, the most of all.",
+          "guess": "Speaker 1",
+          "other": null,
+          "fit": "possible",
+          "title": "Sprint review",
+          "started": "2031-03-10T09:00:00.000Z",
+          "samples": [
+            {
+              "key": "00000000-0000-4000-8000-000000000001@2.00-5.00",
+              "seconds": 3.0,
+              "text": "Good morning."
+            }
+          ],
+          "before": [],
+          "after": [
+            {
+              "speaker": "Alice",
+              "text": "Hello.",
+              "unclear": false
+            }
+          ],
+          "suggest": [
+            {
+              "name": "Bob",
+              "score": 0.62
+            }
+          ],
+          "here": [
+            "Alice"
+          ]
+        },
+        "people": [
+          "Bob",
+          "Alice"
+        ]
+      }
+    },
+    {
+      "name": "nothing to take back",
+      "method": "POST",
+      "path": "/api/undo",
+      "sent": {
+        "at": "2031-03-10T08:00:00.000Z"
+      },
+      "status": 400,
+      "answer": {
+        "error": "Nothing to take back"
+      }
+    },
+    {
+      "name": "the settings",
+      "method": "GET",
+      "path": "/api/settings",
+      "status": 200,
+      "answer": {
+        "version": "<hash of config.json>",
+        "languages": [
+          {
+            "code": "pl",
+            "name": "Polish",
+            "on": true
+          },
+          {
+            "code": "en",
+            "name": "English",
+            "on": true
+          },
+          {
+            "code": "ru",
+            "name": "Russian",
+            "on": false
+          },
+          {
+            "code": "es",
+            "name": "Spanish",
+            "on": false
+          }
+        ],
+        "areas": [
+          {
+            "name": "Work",
+            "folder": "~/notes/work",
+            "learns": true,
+            "takenBy": "it has meetings"
+          },
+          {
+            "name": "Private",
+            "folder": null,
+            "learns": false,
+            "takenBy": null
+          }
+        ],
+        "glossary": {
+          "text": "# Names and terms to be spelled right, one per line.\nStenographer\n",
+          "version": "<hash of glossary.txt>"
+        },
+        "wrong": null
+      }
+    },
+    {
+      "name": "a setting changed",
+      "method": "POST",
+      "path": "/api/settings",
+      "sent": {
+        "version": "<hash of config.json>",
+        "change": {
+          "languages": [
+            "pl",
+            "en"
+          ]
+        }
+      },
+      "status": 200,
+      "answer": {
+        "version": "<hash of config.json>",
+        "languages": [
+          {
+            "code": "pl",
+            "name": "Polish",
+            "on": true
+          },
+          {
+            "code": "en",
+            "name": "English",
+            "on": true
+          },
+          {
+            "code": "ru",
+            "name": "Russian",
+            "on": false
+          },
+          {
+            "code": "es",
+            "name": "Spanish",
+            "on": false
+          }
+        ],
+        "areas": [
+          {
+            "name": "Work",
+            "folder": "~/notes/work",
+            "learns": true,
+            "takenBy": "it has meetings"
+          },
+          {
+            "name": "Private",
+            "folder": null,
+            "learns": false,
+            "takenBy": null
+          }
+        ],
+        "glossary": {
+          "text": "# Names and terms to be spelled right, one per line.\nStenographer\n",
+          "version": "<hash of glossary.txt>"
+        },
+        "wrong": null
+      }
+    },
+    {
+      "name": "a folder for an area",
+      "method": "POST",
+      "path": "/api/settings",
+      "sent": {
+        "version": "<hash of config.json>",
+        "change": {
+          "folder": {
+            "area": "Private",
+            "folder": "~/notse"
+          }
+        }
+      },
+      "status": 400,
+      "answer": {
+        "error": "There is no folder ~/notse."
+      }
+    },
+    {
+      "name": "an area added",
+      "method": "POST",
+      "path": "/api/settings",
+      "sent": {
+        "version": "<hash of config.json>",
+        "change": {
+          "add": {
+            "name": "Home",
+            "folder": null,
+            "learnVoices": true
+          }
+        }
+      },
+      "status": 200,
+      "answer": {
+        "version": "<hash of config.json>",
+        "languages": [
+          {
+            "code": "pl",
+            "name": "Polish",
+            "on": true
+          },
+          {
+            "code": "en",
+            "name": "English",
+            "on": true
+          },
+          {
+            "code": "ru",
+            "name": "Russian",
+            "on": false
+          },
+          {
+            "code": "es",
+            "name": "Spanish",
+            "on": false
+          }
+        ],
+        "areas": [
+          {
+            "name": "Work",
+            "folder": "~/notes/work",
+            "learns": true,
+            "takenBy": "it has meetings"
+          },
+          {
+            "name": "Private",
+            "folder": null,
+            "learns": false,
+            "takenBy": null
+          },
+          {
+            "name": "Home",
+            "folder": null,
+            "learns": true,
+            "takenBy": null
+          }
+        ],
+        "glossary": {
+          "text": "# Names and terms to be spelled right, one per line.\nStenographer\n",
+          "version": "<hash of glossary.txt>"
+        },
+        "wrong": null
+      }
+    },
+    {
+      "name": "an area taken out",
+      "method": "POST",
+      "path": "/api/settings",
+      "sent": {
+        "version": "<hash of config.json>",
+        "change": {
+          "remove": "Private"
+        }
+      },
+      "status": 200,
+      "answer": {
+        "version": "<hash of config.json>",
+        "languages": [
+          {
+            "code": "pl",
+            "name": "Polish",
+            "on": true
+          },
+          {
+            "code": "en",
+            "name": "English",
+            "on": true
+          },
+          {
+            "code": "ru",
+            "name": "Russian",
+            "on": false
+          },
+          {
+            "code": "es",
+            "name": "Spanish",
+            "on": false
+          }
+        ],
+        "areas": [
+          {
+            "name": "Work",
+            "folder": "~/notes/work",
+            "learns": true,
+            "takenBy": "it has meetings"
+          }
+        ],
+        "glossary": {
+          "text": "# Names and terms to be spelled right, one per line.\nStenographer\n",
+          "version": "<hash of glossary.txt>"
+        },
+        "wrong": null
+      }
+    },
+    {
+      "name": "changed elsewhere",
+      "method": "POST",
+      "path": "/api/settings",
+      "sent": {
+        "version": "<an older hash>",
+        "change": {
+          "languages": [
+            "en"
+          ]
+        }
+      },
+      "status": 409,
+      "answer": {
+        "error": "config.json was changed elsewhere. This is how it stands now.",
+        "now": {
+          "version": "<hash of config.json>",
+          "languages": [
+            {
+              "code": "pl",
+              "name": "Polish",
+              "on": true
+            },
+            {
+              "code": "en",
+              "name": "English",
+              "on": true
+            },
+            {
+              "code": "ru",
+              "name": "Russian",
+              "on": false
+            },
+            {
+              "code": "es",
+              "name": "Spanish",
+              "on": false
+            }
+          ],
+          "areas": [
+            {
+              "name": "Work",
+              "folder": "~/notes/work",
+              "learns": true,
+              "takenBy": "it has meetings"
+            },
+            {
+              "name": "Private",
+              "folder": null,
+              "learns": false,
+              "takenBy": null
+            }
+          ],
+          "glossary": {
+            "text": "# Names and terms to be spelled right, one per line.\nStenographer\n",
+            "version": "<hash of glossary.txt>"
+          },
+          "wrong": null
+        }
+      }
+    },
+    {
+      "name": "the list of names",
+      "method": "POST",
+      "path": "/api/glossary",
+      "sent": {
+        "version": "<hash of glossary.txt>",
+        "text": "Stenographer\nBob\n"
+      },
+      "status": 200,
+      "answer": {
+        "version": "<hash of config.json>",
+        "languages": [
+          {
+            "code": "pl",
+            "name": "Polish",
+            "on": true
+          },
+          {
+            "code": "en",
+            "name": "English",
+            "on": true
+          },
+          {
+            "code": "ru",
+            "name": "Russian",
+            "on": false
+          },
+          {
+            "code": "es",
+            "name": "Spanish",
+            "on": false
+          }
+        ],
+        "areas": [
+          {
+            "name": "Work",
+            "folder": "~/notes/work",
+            "learns": true,
+            "takenBy": "it has meetings"
+          },
+          {
+            "name": "Private",
+            "folder": null,
+            "learns": false,
+            "takenBy": null
+          }
+        ],
+        "glossary": {
+          "text": "Stenographer\nBob\n",
+          "version": "<hash of glossary.txt>"
+        },
+        "wrong": null
+      }
+    },
+    {
+      "name": "open the settings file",
+      "method": "POST",
+      "path": "/api/settings/open",
+      "sent": {},
+      "status": 200,
+      "answer": {
+        "ok": true
+      }
+    },
+    {
+      "name": "ask the app to record",
+      "method": "POST",
+      "path": "/api/app",
+      "sent": {
+        "ask": "record",
+        "area": "Work"
+      },
+      "status": 200,
+      "answer": {
+        "ok": true
+      }
+    },
+    {
+      "name": "the app refuses",
+      "method": "POST",
+      "path": "/api/app",
+      "sent": {
+        "ask": "record",
+        "area": "Work"
+      },
+      "status": 400,
+      "answer": {
+        "error": "already recording"
+      }
+    },
+    {
+      "name": "a sentence",
+      "method": "GET",
+      "path": "/api/play?id=00000000-0000-4000-8000-000000000001&track=app&start=2&end=5",
+      "headers": {},
+      "status": 200,
+      "answerHeaders": {
+        "content-type": "audio/wav",
+        "accept-ranges": "bytes"
+      }
+    },
+    {
+      "name": "a part of a sentence",
+      "method": "GET",
+      "path": "/api/play?id=00000000-0000-4000-8000-000000000001&track=app&start=2&end=5",
+      "headers": {
+        "range": "bytes=0-1"
+      },
+      "status": 206,
+      "answerHeaders": {
+        "content-type": "audio/wav",
+        "content-range": "bytes 0-1/96044",
+        "content-length": "2"
+      }
+    },
+    {
+      "name": "a part past the end",
+      "method": "GET",
+      "path": "/api/play?id=00000000-0000-4000-8000-000000000001&track=app&start=2&end=5",
+      "headers": {
+        "range": "bytes=999999-"
+      },
+      "status": 416,
+      "answerHeaders": {
+        "content-range": "bytes */96044"
+      }
+    },
+    {
+      "name": "the recording is gone",
+      "method": "GET",
+      "path": "/api/play?id=00000000-0000-4000-8000-000000000001&track=app&start=2&end=5",
+      "status": 404,
+      "answer": {
+        "error": "the recording is gone"
+      }
+    },
+    {
+      "name": "a sample",
+      "method": "GET",
+      "path": "/api/sample?clip=00000000-0000-4000-8000-000000000001%2F2.00-5.00.wav",
+      "headers": {},
+      "status": 200,
+      "answerHeaders": {
+        "content-type": "audio/wav",
+        "accept-ranges": "bytes"
+      }
+    },
+    {
+      "name": "no such sample",
+      "method": "GET",
+      "path": "/api/sample?clip=nothing.wav",
+      "status": 404,
+      "answer": {
+        "error": "no such sample"
+      }
+    },
+    {
+      "name": "the sound of a question",
+      "method": "GET",
+      "path": "/api/audio?key=00000000-0000-4000-8000-000000000001%402.00-5.00",
+      "headers": {},
+      "status": 200,
+      "answerHeaders": {
+        "content-type": "audio/wav",
+        "accept-ranges": "bytes"
+      }
+    },
+    {
+      "name": "no such utterance",
+      "method": "GET",
+      "path": "/api/audio?key=nothing",
+      "status": 404,
+      "answer": {
+        "error": "no such utterance"
+      }
+    },
+    {
+      "name": "name a speaker",
+      "method": "POST",
+      "path": "/api/meeting/name",
+      "sent": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "from": "Speaker 1",
+        "to": "Bob"
+      },
+      "status": 200,
+      "answer": {
+        "changed": 1
+      }
+    },
+    {
+      "name": "not a name",
+      "method": "POST",
+      "path": "/api/meeting/name",
+      "sent": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "from": "Speaker 1",
+        "to": "?"
+      },
+      "status": 400,
+      "answer": {
+        "error": "\"?\" is not a person's name"
+      }
+    },
+    {
+      "name": "was not there",
+      "method": "POST",
+      "path": "/api/meeting/absent",
+      "sent": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "Bob"
+      },
+      "status": 200,
+      "answer": {
+        "changed": 1
+      }
+    },
+    {
+      "name": "move",
+      "method": "POST",
+      "path": "/api/meeting/move",
+      "sent": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "area": "Private"
+      },
+      "status": 200,
+      "answer": {
+        "result": "moved"
+      }
+    },
+    {
+      "name": "move to where it is",
+      "method": "POST",
+      "path": "/api/meeting/move",
+      "sent": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "area": "Work"
+      },
+      "status": 200,
+      "answer": {
+        "result": "already there"
+      }
+    },
+    {
+      "name": "delete",
+      "method": "POST",
+      "path": "/api/meeting/delete",
+      "sent": {
+        "id": "00000000-0000-4000-8000-000000000001"
+      },
+      "status": 200,
+      "answer": {
+        "result": "deleted"
+      }
+    },
+    {
+      "name": "delete while recording",
+      "method": "POST",
+      "path": "/api/meeting/delete",
+      "sent": {
+        "id": "00000000-0000-4000-8000-000000000001"
+      },
+      "status": 400,
+      "answer": {
+        "error": "still being recorded"
+      }
+    },
+    {
+      "name": "transcribe again",
+      "method": "POST",
+      "path": "/api/meeting/retry",
+      "sent": {
+        "id": "00000000-0000-4000-8000-000000000001"
+      },
+      "status": 200,
+      "answer": {
+        "ok": true
+      }
+    },
+    {
+      "name": "show the folder",
+      "method": "POST",
+      "path": "/api/meeting/show",
+      "sent": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "what": "folder"
+      },
+      "status": 200,
+      "answer": {
+        "ok": true
+      }
+    },
+    {
+      "name": "open the transcript",
+      "method": "POST",
+      "path": "/api/meeting/show",
+      "sent": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "what": "transcript"
+      },
+      "status": 200,
+      "answer": {
+        "ok": true
+      }
+    },
+    {
+      "name": "rename a person",
+      "method": "POST",
+      "path": "/api/person/rename",
+      "sent": {
+        "from": "Bob",
+        "to": "Carol"
+      },
+      "status": 200,
+      "answer": {
+        "merged": false,
+        "samples": 4,
+        "meetings": 3
+      }
+    },
+    {
+      "name": "forget a person",
+      "method": "POST",
+      "path": "/api/person/forget",
+      "sent": {
+        "name": "Bob"
+      },
+      "status": 200,
+      "answer": {
+        "samples": 4,
+        "meetings": 3
+      }
+    },
+    {
+      "name": "another host",
+      "method": "GET",
+      "path": "/api/meetings",
+      "headers": {
+        "host": "elsewhere.example"
+      },
+      "status": 403,
+      "answer": {
+        "error": "not from this window"
+      }
+    },
+    {
+      "name": "another origin",
+      "method": "POST",
+      "path": "/api/person/forget",
+      "headers": {
+        "origin": "http://localhost.example"
+      },
+      "sent": {
+        "name": "Bob"
+      },
+      "status": 403,
+      "answer": {
+        "error": "not from this window"
+      }
+    },
+    {
+      "name": "no such path",
+      "method": "GET",
+      "path": "/api/nothing",
+      "status": 404,
+      "answer": {
+        "error": "not found"
+      }
+    }
+  ]
+}

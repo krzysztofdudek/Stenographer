@@ -1,0 +1,305 @@
+#!/usr/bin/env bash
+# Installs Stenographer, or updates it: the program, the menu bar app, the models, the settings and the launchd job.
+# Safe to run again. Everything slow is done while the old app runs. Then one question (`busy`), then each folder takes the
+# old one's place in one move, so an installation cut off at any point leaves one whole app that launchd starts, and the
+# next run finishes it. A new app that does not show that it runs gives way to the old one.
+# Ends with 75 when it left a busy app alone.
+# STENOGRAPHER_HOME moves everything; STENOGRAPHER_MODELS_FROM names a models folder to copy from instead of downloading.
+set -euo pipefail
+[ "$(uname)" = Darwin ] || { echo "Stenographer runs on macOS for now." >&2; exit 2; }
+repo="$(cd "$(dirname "$0")" && pwd -P)"
+
+missing=""
+for tool in uv ffmpeg git; do command -v "$tool" >/dev/null || missing="$missing $tool,"; done
+{ xcode-select -p >/dev/null 2>&1 && command -v swift >/dev/null; } || missing="$missing Apple's command line tools (xcode-select --install),"
+# Node runs the TypeScript files as they are from this version on.
+if ! command -v node >/dev/null; then missing="$missing Node 22.18,"
+elif ! node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 18) ? 0 : 1)'; then missing="$missing Node 22.18 (it finds $(node -v)),"; fi
+[ -z "$missing" ] || { echo "Stenographer needs, and does not find:${missing%,}. Install that and run up again." >&2; exit 1; }
+[ "$(uname -m)" = arm64 ] || { echo "Stenographer needs a Mac with Apple silicon." >&2; exit 1; }
+
+base="${STENOGRAPHER_HOME:-$HOME/.oma/stenographer}"
+case "$base" in /*) ;; *) base="$PWD/$base" ;; esac
+base="${base%/}"
+given="${STENOGRAPHER_HOME:+$base}"
+[ -z "$given" ] || export STENOGRAPHER_HOME="$base"
+node="$(node -p process.execPath)"
+config="$base/config"; models="$base/cache/models"; program="$base/program"
+mark="$base/.stenographer" # off removes only where this lies
+app="$program/Stenographer.app"; exe="$app/Contents/MacOS/Stenographer"
+other="$program/other.app" # the new app before the swap, the old one after it until the new one has shown that it runs
+next="$program/next"
+label="oma.stenographer"
+plist="$HOME/Library/LaunchAgents/$label.plist"
+domain="gui/$(id -u)"
+xml() { printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'; }
+# An installation from before the mark is known by the launchd job that starts it.
+if [ ! -f "$mark" ] && [ -n "$(ls -A "$base" 2>/dev/null | grep -v '^\.DS_Store$')" ] && ! grep -qF "<string>$(xml "$exe")</string>" "$plist" 2>/dev/null; then
+  echo "$base holds other things, and Stenographer keeps its folder to itself. Name an empty or a new one in STENOGRAPHER_HOME." >&2
+  exit 1
+fi
+# Meetings and voices are for this account alone.
+umask 077
+mkdir -p "$config" "$base/data" "$base/cache/logs" "$models" "$program" "$HOME/Library/LaunchAgents"
+: > "$mark"
+chmod -R go-rwx "$base"
+
+build=""; built=""
+trap 'rm -rf "$next" ${build:+"$build"}' EXIT
+rm -rf "$next"; mkdir -p "$next"
+cp -R "$repo/src" "$repo/speech" "$repo/package.json" "$next/"
+find "$next" -name __pycache__ -prune -exec rm -rf {} +
+
+# The app, rebuilt only when what goes into it changed. Its signature names only its identifier, so a rebuilt app is the
+# same app to macOS and keeps the permissions.
+defaults="$repo/src/shared/domain/defaults.json"
+src_sha="$( { cat "$repo/Package.swift" "$defaults"; find "$repo/app" -name '*.swift' -o -name Icon.svg | LC_ALL=C sort | while IFS= read -r f; do cat "$f"; done; } | shasum -a 256 | cut -d' ' -f1)"
+if [ "$(cat "$app/Contents/Resources/source.sha256" 2>/dev/null || true)" != "$src_sha" ]; then
+  build="$(mktemp -d)"
+  mkdir -p "$build/Stenographer.app/Contents/MacOS" "$build/Stenographer.app/Contents/Resources"
+  swiftbuild() { swift build -c release --product Stenographer --package-path "$repo" --scratch-path "$build/scratch" "$@"; }
+  swiftbuild >"$build/swift.log" 2>&1 || { cat "$build/swift.log" >&2; echo "Stenographer could not be built; nothing was changed." >&2; exit 1; }
+  cp "$(swiftbuild --show-bin-path)/Stenographer" "$build/Stenographer.app/Contents/MacOS/Stenographer"
+  cp "$defaults" "$build/Stenographer.app/Contents/Resources/defaults.json"
+  cp "$repo/app/drawing/Icon.svg" "$build/Stenographer.app/Contents/Resources/Icon.svg"
+  # The new app reads the drawing and says what it lacks, while nothing is swapped yet.
+  if ! said="$("$build/Stenographer.app/Contents/MacOS/Stenographer" --icon "$build/Stenographer.iconset")"; then
+    echo "${said:-Icon.svg cannot be drawn}; nothing was changed." >&2; exit 1
+  fi
+  iconutil -c icns -o "$build/Stenographer.app/Contents/Resources/Stenographer.icns" "$build/Stenographer.iconset"
+  cat > "$build/Stenographer.app/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>oma.stenographer</string>
+  <key>CFBundleName</key><string>Stenographer</string>
+  <key>CFBundleIconFile</key><string>Stenographer</string>
+  <key>CFBundleExecutable</key><string>Stenographer</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>14.4</string>
+  <key>LSUIElement</key><true/>
+  <key>NSMicrophoneUsageDescription</key><string>Stenographer records your voice during a meeting, to write it down on this computer.</string>
+  <key>NSAudioCaptureUsageDescription</key><string>Stenographer records the sound of a call, to write it down on this computer.</string>
+</dict></plist>
+PLIST
+  printf '%s\n' "$src_sha" > "$build/Stenographer.app/Contents/Resources/source.sha256"
+  codesign --force --sign - --identifier "$label" --requirements "=designated => identifier \"$label\"" "$build/Stenographer.app" 2>"$build/sign.log" || { cat "$build/sign.log" >&2; exit 1; }
+  rm -rf "$other"; mv "$build/Stenographer.app" "$other"
+  built=1
+fi
+
+# The Python of the speech program, one for each list of requirements, so the old program keeps its own until the swap.
+# Every package is named with its hashes, and pip takes no other file. A list cut off has no `made` and is begun again.
+requirements="$repo/speech/requirements.txt"
+made="$base/cache/python/$(shasum -a 256 "$requirements" | cut -c1-16)"
+if [ ! -f "$made/made" ]; then
+  uv venv -q --allow-existing --python 3.12 "$made"
+  MACOSX_DEPLOYMENT_TARGET=14.4 uv pip sync -q --require-hashes --python "$made/bin/python" "$requirements"
+  "$made/bin/python" -c "import mlx_whisper, sherpa_onnx, torch, torchaudio, scipy, pyannote.audio"
+  date > "$made/made"
+fi
+py() { "$made/bin/python" -c "$@"; }
+
+# Models. Whisper stays in the Hugging Face cache that all programs share.
+from="${STENOGRAPHER_MODELS_FROM:-}"
+copy_from() { # a file or folder of the models, when the named folder has it
+  [ -n "$from" ] && [ ! -e "$models/$1" ] && [ -e "$from/$1" ] || return 0
+  mkdir -p "$(dirname "$models/$1")"
+  cp -cR "$from/$1" "$models/$1" 2>/dev/null || { rm -rf "${models:?}/${1:?}"; cp -R "$from/$1" "$models/$1"; }
+  echo "model copied: $1"; fetched=1
+}
+fetched="" # the app asks again about meetings that wait when cache/models/ready changes
+
+# SHA-256 of what is taken from the network; a file takes its place only when it has its own.
+sums="
+9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6  silero_vad.onnx
+bc45f032099f3c9f0fb6ad756bca23daeeba456d00c515056e388824ef36f41b  torch/hub/checkpoints/b6-vox2-lm.pt
+5ce2bfa9a938dc132cec1172592d65173cbb8f444ea1e4133f10f9391de155be  community-1/config.yaml
+6f10ff60898a1d185fa22e1d11e0bfa8a92efec811f11bca48cb8cafebefd929  community-1/embedding/pytorch_model.bin
+7ad24338d844fb95985486eb1a464e32d229f6d7a03c9abe60f978bacf3f816e  community-1/segmentation/pytorch_model.bin
+9b77bcd840692710dd3496f62ecfeed8d8e5f002fd991b785079b244eab7d255  community-1/plda/plda.npz
+325f1ce8e48f7e55e9c8aa47e05d2766b7c48c4b25b8de8dd751e7a4cc5fbe8f  community-1/plda/xvec_transform.npz
+"
+right() { # a file, its name in the list
+  [ -f "$1" ] && [ "$(shasum -a 256 "$1" | cut -d' ' -f1)" = "$(printf '%s\n' "$sums" | awk -v n="$2" '$2 == n { print $1 }')" ]
+}
+not_expected() { echo "$1 is not the file Stenographer expects. Run up again; if it stays so, the file at its source has changed." >&2; exit 1; }
+
+whisper_rev="$(sed -n "s/^WHISPER_REVISION = '\(.*\)'$/\1/p" "$repo/speech/models.py")"
+hub="${HF_HUB_CACHE:-${HF_HOME:-$HOME/.cache/huggingface}/hub}"
+# The weights stand there only when they are whole: a download cut off goes on here.
+if [ ! -s "$hub/models--mlx-community--whisper-large-v3-mlx/snapshots/$whisper_rev/weights.npz" ]; then
+  py "from huggingface_hub import snapshot_download; snapshot_download('mlx-community/whisper-large-v3-mlx', revision='$whisper_rev')"
+  echo "model: whisper"; fetched=1
+fi
+fetch() {
+  copy_from "$1"
+  if right "$models/$1" "$1"; then return 0; fi
+  mkdir -p "$(dirname "$models/$1")"
+  # curl writes over what a run before this one left.
+  curl -fsSL -o "$models/$1.part" "$2"
+  right "$models/$1.part" "$1" || not_expected "$1"
+  mv "$models/$1.part" "$models/$1"; echo "model: $1"; fetched=1
+}
+fetch silero_vad.onnx "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx"
+
+# Hugging Face hands the speaker model only to an account that accepted its terms.
+c1_rev=3533c8cf8e369892e6b79ff1bf80f7b0286a54ee
+c1_files="config.yaml embedding/pytorch_model.bin segmentation/pytorch_model.bin plda/plda.npz plda/xvec_transform.npz"
+c1_right() { local f; for f in $c1_files; do right "$1/$f" "community-1/$f" || return 1; done; }
+copy_from community-1
+if ! c1_right "$models/community-1"; then
+  part="$models/community-1.part"
+  if { [ -n "${HF_TOKEN:-}" ] || [ -s "${HF_HOME:-$HOME/.cache/huggingface}/token" ]; } &&
+     py "import sys; from huggingface_hub import snapshot_download; snapshot_download('pyannote/speaker-diarization-community-1', revision='$c1_rev', local_dir=sys.argv[1], allow_patterns=['config.yaml','segmentation/*','embedding/*','plda/*'])" "$part"
+  then
+    c1_right "$part" || not_expected "the speaker model"
+    rm -rf "${models:?}/community-1"; mv "$part" "$models/community-1"
+    echo "model: community-1"; fetched=1
+  else
+    echo "For you: the speaker model is not here. Accept its terms at https://huggingface.co/pyannote/speaker-diarization-community-1,"
+    echo "sign in once (uvx --from huggingface_hub hf auth login), then run up again. Until then recordings wait; none is lost."
+  fi
+fi
+
+# The voice print model: code at a fixed commit, weights where torch.hub looks, so a transcription downloads nothing.
+redim_commit=c5bbe0b76e37df698c403f8844e41304ceab6307
+copy_from redimnet2
+if [ "$(git -C "$models/redimnet2" rev-parse HEAD 2>/dev/null || true)" != "$redim_commit" ]; then
+  rm -rf "${models:?}/redimnet2"
+  git clone -q https://github.com/PalabraAI/redimnet2 "$models/redimnet2"
+  git -C "$models/redimnet2" checkout -q "$redim_commit"
+  echo "model: redimnet2 code"; fetched=1
+fi
+fetch torch/hub/checkpoints/b6-vox2-lm.pt "https://github.com/PalabraAI/redimnet2/releases/download/v1.0.0/b6-vox2-lm.pt"
+
+[ -z "$fetched" ] && [ -f "$models/ready" ] || date > "$models/ready"
+
+# Settings, only when there never were any: they are the person's from then on, and hold only what is the person's, so that
+# new defaults still arrive. One that was lost after the setup or a meeting stays lost: the app and check say it.
+if [ ! -f "$config/config.json" ] && [ ! -f "$base/data/setup-done" ] && [ -z "$(ls "$base"/data/meetings/*/*/meeting.json 2>/dev/null)" ]; then
+  # The computer's own language first, when it is one of those Stenographer starts with.
+  own="$(defaults read -g AppleLanguages 2>/dev/null | sed -n 's/^[ ("]*\([a-z][a-z]\).*/\1/p' | head -1)"
+  "$node" -e 'const d = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")), own = process.argv[2]; const first = d.languages.indexOf(own) > 0 ? { languages: [own, ...d.languages.filter((l) => l !== own)] } : {}; console.log(JSON.stringify({ you: d.you, ...first, areas: d.areas }, null, 2))' "$defaults" "$own" > "$config/config.json.new"
+  mv "$config/config.json.new" "$config/config.json"
+  echo "settings: $config/config.json"
+fi
+[ -f "$config/glossary.txt" ] || echo "# Names and terms to be spelled right, one per line." > "$config/glossary.txt"
+
+# The command.
+quoted() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+{
+  echo '#!/bin/sh'
+  [ -z "$given" ] || echo "export STENOGRAPHER_HOME=$(quoted "$given")"
+  echo "exec $(quoted "$node") $(quoted "$program/current/src/main.ts") \"\$@\""
+} > "$program/stenographer.new"
+chmod +x "$program/stenographer.new"; mv -f "$program/stenographer.new" "$program/stenographer"
+
+# The launchd job.
+path=""
+for tool in "$node" "$(command -v uv)" "$(command -v ffmpeg)" "$(command -v git)" /opt/homebrew/bin/x /usr/local/bin/x /usr/bin/x /bin/x; do
+  d="$(dirname "$tool")"; case ":$path:" in *":$d:"*) ;; *) path="${path:+$path:}$d" ;; esac
+done
+body="<?xml version=\"1.0\" encoding=\"UTF-8\"?>
+<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">
+<plist version=\"1.0\"><dict>
+  <key>Label</key><string>$label</string>
+  <key>ProgramArguments</key><array><string>$(xml "$exe")</string></array>
+  <key>EnvironmentVariables</key><dict>
+    <key>PATH</key><string>$(xml "$path")</string>${given:+
+    <key>STENOGRAPHER_HOME</key><string>$(xml "$given")</string>}
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ProcessType</key><string>Interactive</string>
+  <key>LimitLoadToSessionType</key><string>Aqua</string>
+  <key>StandardErrorPath</key><string>$(xml "$base/cache/logs/app.log")</string>
+</dict></plist>"
+
+loaded() { launchctl print "$domain/$label" >/dev/null 2>&1; }
+# The process launchd runs the job as; nothing when it runs none.
+app_pid() { launchctl print "$domain/$label" 2>/dev/null | awk '$1 == "pid" && $2 == "=" { print $3; exit }' || true; }
+# pid, updated and page of status.json, separated by bars.
+status() { "$node" -e 'const s = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log([s.pid, s.updated, s.page ?? ""].join("|"))' "$base/data/status.json" 2>/dev/null || echo '||'; }
+# The two folders change places in one step (mv has no such option), so there is always one to start.
+swap() { # new, place
+  if [ ! -d "$2" ]; then mv "$1" "$2"; return; fi
+  /usr/bin/python3 -I -c 'import ctypes, os, sys
+c = ctypes.CDLL(None, use_errno=True); RENAME_SWAP = 2
+sys.exit(c.renamex_np(os.fsencode(sys.argv[1]), os.fsencode(sys.argv[2]), RENAME_SWAP) and os.strerror(ctypes.get_errno()))' "$1" "$2"
+}
+# Starts or restarts the app and waits until it shows that it runs: status.json changes three times under a new process
+# (an app that froze writes no more), and its page answers or finds the port taken. launchd taking the job proves
+# nothing, and a job it is still dropping is loaded again. With `old`, a version that wrote no page will do.
+started() {
+  local was pid updated page seen="" under="" changes=0 gone=0 now
+  IFS='|' read -r was _ _ <<<"$(status)"
+  ! loaded || launchctl kickstart -k "$domain/$label" || true
+  for _ in $(seq 1 30); do
+    loaded || launchctl bootstrap "$domain" "$plist" || true
+    now="$(app_pid)"
+    IFS='|' read -r pid updated page <<<"$(status)"
+    if [ -n "$pid" ] && [ "$pid" = "$now" ] && [ "$pid" != "$was" ]; then
+      [ "$pid" = "$under" ] || { under="$pid"; changes=0; seen=""; }
+      [ "$updated" = "$seen" ] || { seen="$updated"; changes=$((changes + 1)); }
+    fi
+    if [ "$changes" -ge 3 ] && [ "$now" = "$under" ]; then
+      case "$page" in answers) taken=""; return 0 ;; "port taken") taken=1; return 0 ;; "") [ "${1:-}" != old ] || return 0 ;; esac
+    fi
+    if [ -z "$now" ]; then gone=$((gone + 1)); else gone=0; fi
+    [ "$gone" -lt 6 ] || return 1
+    sleep 1
+  done
+  return 1
+}
+
+old_plist="$(cat "$plist" 2>/dev/null || true)"
+old_node="$(cat "$program/node-path" 2>/dev/null || true)"
+# other.app without a build of this run is what a cut-off update left: the old app, or one already in place.
+leftover=""; [ ! -d "$other" ] || leftover=1
+new_program=""; diff -rq -x __pycache__ "$next" "$program/current" >/dev/null 2>&1 && [ "$old_node" = "$node" ] || new_program=1
+new_plist=""; [ "$old_plist" = "$body" ] || new_plist=1
+
+if [ -z "$built$leftover$new_program$new_plist" ] && [ -n "$(app_pid)" ]; then
+  echo "Stenographer is up to date."
+  exit 0
+fi
+if ! said="$("$node" "$repo/src/main.ts" busy </dev/null)"; then
+  [ -z "$built" ] || rm -rf "$other"
+  echo "Stenographer is left as it is: ${said:-it cannot be found out whether it records}. Run up again later."
+  exit 75
+fi
+trap '' INT TERM HUP # the rest takes seconds and has to reach its end
+
+had_program=""; [ ! -d "$program/current" ] || had_program=1
+[ -z "$new_program" ] || { swap "$next" "$program/current"; printf '%s\n' "$node" > "$program/node-path"; }
+[ -z "$built" ] || swap "$other" "$app"
+put_plist() { printf '%s\n' "$1" > "$plist.new"; mv -f "$plist.new" "$plist"; }
+# A loaded job keeps what it was loaded with: a changed one is loaded afresh, by started().
+reload_job() { ! loaded || launchctl bootout "$domain/$label" || true; }
+[ -z "$new_plist" ] || { put_plist "$body"; reload_job; }
+
+# The page server is the app's own, so a new program needs the app started again too.
+taken=""
+if ! started; then
+  if [ -d "$other" ]; then
+    swap "$other" "$app"
+    [ -z "$new_program" ] || [ -z "$had_program" ] || { swap "$next" "$program/current"; printf '%s\n' "$old_node" > "$program/node-path"; }
+    [ -z "$new_plist" ] || [ -z "$old_plist" ] || { put_plist "$old_plist"; reload_job; }
+    if started old; then
+      rm -rf "$other"
+      echo "Stenographer is NOT updated: the new app does not run, the old one was started again."
+      exit 1
+    fi
+  fi
+  echo "Stenographer does NOT run, nothing is recorded: see $base/cache/logs/app.log, then run up again."
+  exit 1
+fi
+rm -rf "$other"
+for old in "$base"/cache/python/*; do [ "$old" = "$made" ] || rm -rf "${base:?}/cache/python/${old##*/}"; done
+echo "Stenographer is running."
+[ -z "$taken" ] || echo "The window cannot open: another program has its port. Change \"port\" in $config/config.json."
+echo "To type \"stenographer\": ln -s $program/stenographer <a folder of your PATH>"
+[ -f "$base/data/setup-done" ] || echo "For you: click its icon in the menu bar and choose \"Finish setting up…\". Until then nothing is recorded."

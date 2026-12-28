@@ -1,0 +1,109 @@
+# Stenographer
+
+Stenographer records your meetings and writes them down on your own Mac.
+
+**This is an early version. Recording live sound has not been tried yet.** It has run on made-up speech, imported from a file. macOS's permission questions and the titles of real Teams windows are untried too.
+
+## What it does
+
+- Records a Microsoft Teams call when it begins. Your microphone is one track, the others are another.
+- Records any other talk when you choose **Record now**.
+- Writes a text with a time and a speaker on every line, in Polish, English, Russian or Spanish.
+- Learns voices from the names you correct.
+- Copies the text into a folder of your choice.
+- Deletes the recording once the text is ready. It keeps short voice samples, up to five for each of the others and at most two lines of each meeting.
+
+## What it does not do
+
+- It writes no summaries and no task lists.
+- It sends no sound and no text anywhere. The models run on your Mac.
+- It does not correct words. You can correct who spoke.
+
+## Tell the others
+
+The others in a talk have to be told that it is recorded. In many places the law also asks for their consent. That is yours to do, every time.
+
+Muting yourself in a call does not mute this recording.
+
+## What it needs
+
+- A Mac with Apple silicon and macOS 14.4 or later.
+- Node 22.18 or later, `uv`, `ffmpeg`, `git` and Apple's command line tools.
+- A Hugging Face account that accepted the terms of [pyannote/speaker-diarization-community-1](https://huggingface.co/pyannote/speaker-diarization-community-1). Sign in once with `uvx --from huggingface_hub hf auth login`.
+- Disk space: the Whisper model takes 4.2 GB, and the Python packages 1.5 GB.
+
+## Install, check, remove
+
+```
+./up       build it, fetch the models, start it
+./check    one line for each thing, with what to do
+./off      stop it; your meetings, settings and models stay
+./off --all    say what would be deleted too; with --yes, delete it for good
+```
+
+Run `./up` again to update. It waits for you while a meeting is being recorded: it stops and tells you to run it later.
+
+## The first start
+
+1. Click the icon in the menu bar and choose **Finish setting up…**.
+2. Read the note about telling the others and press **I understand, continue**.
+3. macOS asks for the microphone, the system audio and Accessibility. Accessibility gives the meeting its title.
+
+Nothing is recorded before this. A file you import is transcribed even before it.
+
+## The window
+
+Choose **Meetings…** in the menu. The window has your meetings, the people, a queue of questions about voices, and the settings. Click a name in a meeting to correct it.
+
+The same page is at `http://127.0.0.1:4741`, for this computer only.
+
+## Settings
+
+The window sets the languages, the areas and their folders, and names that have to be spelled right. Everything else is in `~/.oma/stenographer/config/config.json`.
+
+| Key | Default | What it is |
+|---|---|---|
+| `you` | `"Me"` | your name in the texts |
+| `languages` | `["en", "pl", "ru", "es"]` | what may be spoken; the first `./up` puts your Mac's language first when it is one of these |
+| `port` | `4741` | where the page is |
+| `recordCalls` | `true` | `false`: record only when you say |
+| `callPrograms` | Microsoft Teams | which programs make a call |
+| `areas` | Work, Private | each with a folder and whether it learns voices |
+
+## Where things lie
+
+Only your account can read them. Everything is in `~/.oma/stenographer`, plus one file, `~/Library/LaunchAgents/oma.stenographer.plist`, which starts the app when you log in.
+
+- `data`: your meetings and what was learnt about voices.
+- `config`: your settings.
+- `cache`: the models, the Python packages and the logs. Whisper lies in the Hugging Face cache, and `uv` keeps its own cache.
+
+To delete one meeting, use **Delete…** in the window. To delete a person's voice, use **Forget this person…**. A copy in an area's folder goes with the meeting it belongs to. `./off --all --yes` deletes all meetings, voices, settings and models. It leaves the copies.
+
+## Command line
+
+`~/.oma/stenographer/program/stenographer` imports an older recording. It also names, moves and deletes meetings. `./up` prints how to put it on your PATH.
+
+```
+stenographer import talk.m4a --area Work --title "Planning"
+stenographer list
+```
+
+## Limits
+
+- It runs on macOS with Apple silicon only.
+- In a talk in one room, everything the microphone hears counts as you.
+- Whoever changes language without a pause may lose words. A strong accent can be taken for another language.
+- The rule that picks the language was measured on made-up speech only.
+- The title patterns know Teams in English.
+- Another program on your Mac can pretend to be Stenographer and may then use the microphone and other permissions you gave to Stenographer.
+
+## Models and other parts
+
+The speaker model is [pyannote speaker-diarization-community-1](https://huggingface.co/pyannote/speaker-diarization-community-1), licensed under CC BY 4.0. You accept its terms on Hugging Face before the download. [THIRD-PARTY.md](THIRD-PARTY.md) lists everything that is shipped or downloaded, with its source, revision and licence.
+
+The code is under the [MIT licence](LICENSE).
+
+## A made-up day, for agents
+
+`node sim/main.ts demo week` runs the real program with invented people and a clock that moves only when you say. It touches no installed Stenographer and no macOS permission. `node sim/main.ts help` lists the moves. The design is in [docs/design.md](docs/design.md).

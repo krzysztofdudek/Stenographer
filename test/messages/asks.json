@@ -1,0 +1,11 @@
+{
+  "cases": [
+    {"name": "record", "ask": {"ask": "record", "area": "Work"}, "line": {"n": 1, "ask": "record", "area": "Work"}, "ends": "done", "answer": {"n": 1, "ok": true}},
+    {"name": "stop", "ask": {"ask": "stop"}, "line": {"n": 2, "ask": "stop"}, "ends": "done", "answer": {"n": 2, "ok": true}},
+    {"name": "the sheet of the setup opens", "ask": {"ask": "setup"}, "line": {"n": 3, "ask": "setup"}, "ends": "done", "answer": {"n": 3, "ok": true}},
+    {"name": "the sheet is open", "ask": {"ask": "setup"}, "line": {"n": 4, "ask": "setup"}, "ends": {"refused": "the sheet is open"}, "answer": {"n": 4, "refused": "the sheet is open"}},
+    {"name": "something is recorded", "ask": {"ask": "record", "area": "Private"}, "line": {"n": 5, "ask": "record", "area": "Private"}, "ends": {"refused": "already recording"}, "answer": {"n": 5, "refused": "already recording"}},
+    {"name": "not set up", "ask": {"ask": "record", "area": "Work"}, "line": {"n": 6, "ask": "record", "area": "Work"}, "ends": {"refused": "not set up yet: nothing is recorded"}, "answer": {"n": 6, "refused": "not set up yet: nothing is recorded"}},
+    {"name": "the app does not answer", "ask": {"ask": "stop"}, "line": {"n": 7, "ask": "stop"}, "ends": {"refused": "The app does not answer. Its state shows whether it did it."}}
+  ]
+}

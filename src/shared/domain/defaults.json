@@ -1,0 +1,19 @@
+{
+  "you": "Me",
+  "languages": ["en", "pl", "ru", "es"],
+  "port": 4741,
+  "recordCalls": true,
+  "callPrograms": [
+    {
+      "name": "Microsoft Teams",
+      "bundleIds": ["com.microsoft.teams2", "com.microsoft.teams"],
+      "area": "Work",
+      "titlePatterns": ["^(?:Meeting compact view|Joining meeting) \\| (.+)$"],
+      "ignoreTitles": ["^Meeting in "]
+    }
+  ],
+  "areas": [
+    { "name": "Work", "folder": null, "learnVoices": true },
+    { "name": "Private", "folder": null, "learnVoices": false }
+  ]
+}

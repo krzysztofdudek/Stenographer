@@ -1,0 +1,265 @@
+{
+  "cases": [
+    {
+      "name": "idle",
+      "app": "running",
+      "now": "2031-03-10T09:00:02.000Z",
+      "status": {
+        "updated": "2031-03-10T09:00:00.000Z",
+        "pid": 4321,
+        "recording": null,
+        "transcribing": null,
+        "queued": [],
+        "microphone": "allowed",
+        "accessibility": "allowed",
+        "paused": false,
+        "lastError": "",
+        "setupDone": true,
+        "page": "answers"
+      },
+      "busy": false
+    },
+    {
+      "name": "a refused call still runs",
+      "app": "running",
+      "now": "2031-03-10T09:00:02.000Z",
+      "status": {
+        "updated": "2031-03-10T09:00:00.000Z",
+        "pid": 4321,
+        "recording": null,
+        "transcribing": null,
+        "queued": [],
+        "microphone": "allowed",
+        "accessibility": "allowed",
+        "paused": false,
+        "lastError": "",
+        "setupDone": true,
+        "page": "answers",
+        "leftAlone": [{ "program": "Microsoft Teams", "lastHeard": "2031-03-10T09:00:00.000Z" }]
+      },
+      "busy": true
+    },
+    {
+      "name": "recording",
+      "app": "running",
+      "now": "2031-03-10T09:00:02.000Z",
+      "status": {
+        "updated": "2031-03-10T09:00:00.000Z",
+        "pid": 4321,
+        "recording": "/tmp/world/data/meetings/Work/2031.03.10 09.00 - Meeting",
+        "since": "2031-03-10T09:00:00.000Z",
+        "byHand": false,
+        "transcribing": null,
+        "queued": [],
+        "microphone": "allowed",
+        "accessibility": "allowed",
+        "paused": false,
+        "lastError": "",
+        "setupDone": true,
+        "page": "answers"
+      },
+      "busy": true
+    },
+    {
+      "name": "transcribing",
+      "app": "running",
+      "now": "2031-03-10T09:00:02.000Z",
+      "status": {
+        "updated": "2031-03-10T09:00:00.000Z",
+        "pid": 4321,
+        "recording": null,
+        "transcribing": "/tmp/world/data/meetings/Work/2031.03.10 09.00 - Meeting",
+        "queued": [],
+        "microphone": "allowed",
+        "accessibility": "allowed",
+        "paused": false,
+        "lastError": "",
+        "setupDone": true,
+        "page": "answers"
+      },
+      "busy": true
+    },
+    {
+      "name": "a meeting waits for its turn",
+      "app": "running",
+      "now": "2031-03-10T09:00:02.000Z",
+      "status": {
+        "updated": "2031-03-10T09:00:00.000Z",
+        "pid": 4321,
+        "recording": null,
+        "transcribing": null,
+        "queued": [
+          "/tmp/world/data/meetings/Work/2031.03.10 09.00 - Meeting"
+        ],
+        "microphone": "allowed",
+        "accessibility": "allowed",
+        "paused": false,
+        "lastError": "",
+        "setupDone": true,
+        "page": "answers"
+      },
+      "busy": true
+    },
+    {
+      "name": "the status is six seconds old",
+      "app": "running",
+      "now": "2031-03-10T09:00:06.000Z",
+      "status": {
+        "updated": "2031-03-10T09:00:00.000Z",
+        "pid": 4321,
+        "recording": null,
+        "transcribing": null,
+        "queued": [],
+        "microphone": "allowed",
+        "accessibility": "allowed",
+        "paused": false,
+        "lastError": "",
+        "setupDone": true,
+        "page": "answers"
+      },
+      "busy": false
+    },
+    {
+      "name": "older than six seconds",
+      "app": "running",
+      "now": "2031-03-10T09:00:07.000Z",
+      "status": {
+        "updated": "2031-03-10T09:00:00.000Z",
+        "pid": 4321,
+        "recording": null,
+        "transcribing": null,
+        "queued": [],
+        "microphone": "allowed",
+        "accessibility": "allowed",
+        "paused": false,
+        "lastError": "",
+        "setupDone": true,
+        "page": "answers"
+      },
+      "busy": true
+    },
+    {
+      "name": "no status while the app runs",
+      "app": "running",
+      "now": "2031-03-10T09:00:02.000Z",
+      "status": null,
+      "busy": true
+    },
+    {
+      "name": "the app does not run",
+      "app": "not-running",
+      "now": "2031-03-10T09:00:02.000Z",
+      "status": {
+        "updated": "2031-03-10T09:00:00.000Z",
+        "pid": 4321,
+        "recording": null,
+        "transcribing": null,
+        "queued": [],
+        "microphone": "allowed",
+        "accessibility": "allowed",
+        "paused": false,
+        "lastError": "",
+        "setupDone": true,
+        "page": "answers"
+      },
+      "busy": false
+    },
+    {
+      "name": "paused",
+      "app": "running",
+      "now": "2031-03-10T09:00:02.000Z",
+      "status": {
+        "updated": "2031-03-10T09:00:00.000Z",
+        "pid": 4321,
+        "recording": null,
+        "transcribing": null,
+        "queued": [],
+        "microphone": "allowed",
+        "accessibility": "allowed",
+        "paused": true,
+        "pausedUntil": "2031-03-10T10:00:00.000Z",
+        "lastError": "",
+        "setupDone": true,
+        "page": "answers"
+      },
+      "busy": false
+    },
+    {
+      "name": "paused until resumed",
+      "app": "running",
+      "now": "2031-03-10T09:00:02.000Z",
+      "status": {
+        "updated": "2031-03-10T09:00:00.000Z",
+        "pid": 4321,
+        "recording": null,
+        "transcribing": null,
+        "queued": [],
+        "microphone": "allowed",
+        "accessibility": "allowed",
+        "paused": true,
+        "pausedUntil": "forever",
+        "lastError": "",
+        "setupDone": true,
+        "page": "answers"
+      },
+      "busy": false
+    },
+    {
+      "name": "not set up",
+      "app": "running",
+      "now": "2031-03-10T09:00:02.000Z",
+      "status": {
+        "updated": "2031-03-10T09:00:00.000Z",
+        "pid": 4321,
+        "recording": null,
+        "transcribing": null,
+        "queued": [],
+        "microphone": "not allowed",
+        "accessibility": "not allowed",
+        "paused": false,
+        "lastError": "",
+        "setupDone": false,
+        "page": "answers"
+      },
+      "busy": false
+    },
+    {
+      "name": "the page starts",
+      "app": "running",
+      "now": "2031-03-10T09:00:02.000Z",
+      "status": {
+        "updated": "2031-03-10T09:00:00.000Z",
+        "pid": 4321,
+        "recording": null,
+        "transcribing": null,
+        "queued": [],
+        "microphone": "allowed",
+        "accessibility": "allowed",
+        "paused": false,
+        "lastError": "",
+        "setupDone": true,
+        "page": "starting"
+      },
+      "busy": false
+    },
+    {
+      "name": "the port is taken",
+      "app": "running",
+      "now": "2031-03-10T09:00:02.000Z",
+      "status": {
+        "updated": "2031-03-10T09:00:00.000Z",
+        "pid": 4321,
+        "recording": null,
+        "transcribing": null,
+        "queued": [],
+        "microphone": "allowed",
+        "accessibility": "allowed",
+        "paused": false,
+        "lastError": "port 4741 is taken; change it in Settings",
+        "setupDone": true,
+        "page": "port taken"
+      },
+      "busy": false
+    }
+  ]
+}

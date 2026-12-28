@@ -1,0 +1,461 @@
+{
+  "right": [
+    {
+      "name": "no file",
+      "config": null,
+      "settings": {
+        "you": "Me",
+        "languages": [
+          "en",
+          "pl",
+          "ru",
+          "es"
+        ],
+        "port": 4741,
+        "recordCalls": true,
+        "callPrograms": [
+          {
+            "name": "Microsoft Teams",
+            "bundleIds": [
+              "com.microsoft.teams2",
+              "com.microsoft.teams"
+            ],
+            "area": "Work",
+            "titlePatterns": [
+              "^(?:Meeting compact view|Joining meeting) \\| (.+)$"
+            ],
+            "ignoreTitles": ["^Meeting in "]
+          }
+        ],
+        "areas": [
+          {
+            "name": "Work",
+            "folder": null,
+            "learnVoices": true
+          },
+          {
+            "name": "Private",
+            "folder": null,
+            "learnVoices": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty object",
+      "config": {},
+      "settings": {
+        "you": "Me",
+        "languages": [
+          "en",
+          "pl",
+          "ru",
+          "es"
+        ],
+        "port": 4741,
+        "recordCalls": true,
+        "callPrograms": [
+          {
+            "name": "Microsoft Teams",
+            "bundleIds": [
+              "com.microsoft.teams2",
+              "com.microsoft.teams"
+            ],
+            "area": "Work",
+            "titlePatterns": [
+              "^(?:Meeting compact view|Joining meeting) \\| (.+)$"
+            ],
+            "ignoreTitles": ["^Meeting in "]
+          }
+        ],
+        "areas": [
+          {
+            "name": "Work",
+            "folder": null,
+            "learnVoices": true
+          },
+          {
+            "name": "Private",
+            "folder": null,
+            "learnVoices": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "what the first up writes",
+      "config": {
+        "you": "Alice",
+        "areas": [
+          {
+            "name": "Work",
+            "folder": null,
+            "learnVoices": true
+          },
+          {
+            "name": "Private",
+            "folder": null,
+            "learnVoices": false
+          }
+        ]
+      },
+      "settings": {
+        "you": "Alice",
+        "languages": [
+          "en",
+          "pl",
+          "ru",
+          "es"
+        ],
+        "port": 4741,
+        "recordCalls": true,
+        "callPrograms": [
+          {
+            "name": "Microsoft Teams",
+            "bundleIds": [
+              "com.microsoft.teams2",
+              "com.microsoft.teams"
+            ],
+            "area": "Work",
+            "titlePatterns": [
+              "^(?:Meeting compact view|Joining meeting) \\| (.+)$"
+            ],
+            "ignoreTitles": ["^Meeting in "]
+          }
+        ],
+        "areas": [
+          {
+            "name": "Work",
+            "folder": null,
+            "learnVoices": true
+          },
+          {
+            "name": "Private",
+            "folder": null,
+            "learnVoices": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a key nobody knows",
+      "config": {
+        "colour": "blue"
+      },
+      "settings": {
+        "you": "Me",
+        "languages": [
+          "en",
+          "pl",
+          "ru",
+          "es"
+        ],
+        "port": 4741,
+        "recordCalls": true,
+        "callPrograms": [
+          {
+            "name": "Microsoft Teams",
+            "bundleIds": [
+              "com.microsoft.teams2",
+              "com.microsoft.teams"
+            ],
+            "area": "Work",
+            "titlePatterns": [
+              "^(?:Meeting compact view|Joining meeting) \\| (.+)$"
+            ],
+            "ignoreTitles": ["^Meeting in "]
+          }
+        ],
+        "areas": [
+          {
+            "name": "Work",
+            "folder": null,
+            "learnVoices": true
+          },
+          {
+            "name": "Private",
+            "folder": null,
+            "learnVoices": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "areas with their missing keys",
+      "config": {
+        "areas": [
+          {
+            "name": "Work",
+            "folder": "~/Notes/Work"
+          },
+          {
+            "name": "Home",
+            "learnVoices": false
+          }
+        ]
+      },
+      "settings": {
+        "you": "Me",
+        "languages": [
+          "en",
+          "pl",
+          "ru",
+          "es"
+        ],
+        "port": 4741,
+        "recordCalls": true,
+        "callPrograms": [
+          {
+            "name": "Microsoft Teams",
+            "bundleIds": [
+              "com.microsoft.teams2",
+              "com.microsoft.teams"
+            ],
+            "area": "Work",
+            "titlePatterns": [
+              "^(?:Meeting compact view|Joining meeting) \\| (.+)$"
+            ],
+            "ignoreTitles": ["^Meeting in "]
+          }
+        ],
+        "areas": [
+          {
+            "name": "Work",
+            "folder": "~/Notes/Work",
+            "learnVoices": true
+          },
+          {
+            "name": "Home",
+            "folder": null,
+            "learnVoices": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a program with only what it needs",
+      "config": {
+        "callPrograms": [
+          {
+            "name": "Calls",
+            "bundleIds": [
+              "org.example.calls"
+            ]
+          }
+        ]
+      },
+      "settings": {
+        "you": "Me",
+        "languages": [
+          "en",
+          "pl",
+          "ru",
+          "es"
+        ],
+        "port": 4741,
+        "recordCalls": true,
+        "callPrograms": [
+          {
+            "name": "Calls",
+            "bundleIds": [
+              "org.example.calls"
+            ],
+            "area": "Work",
+            "titlePatterns": [],
+            "ignoreTitles": []
+          }
+        ],
+        "areas": [
+          {
+            "name": "Work",
+            "folder": null,
+            "learnVoices": true
+          },
+          {
+            "name": "Private",
+            "folder": null,
+            "learnVoices": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "no call programs, by hand only",
+      "config": {
+        "callPrograms": [],
+        "recordCalls": false,
+        "port": 4800
+      },
+      "settings": {
+        "you": "Me",
+        "languages": [
+          "en",
+          "pl",
+          "ru",
+          "es"
+        ],
+        "port": 4800,
+        "recordCalls": false,
+        "callPrograms": [],
+        "areas": [
+          {
+            "name": "Work",
+            "folder": null,
+            "learnVoices": true
+          },
+          {
+            "name": "Private",
+            "folder": null,
+            "learnVoices": false
+          }
+        ]
+      }
+    }
+  ],
+  "wrong": [
+    {
+      "name": "not JSON",
+      "text": "{\"you\": \"Alice\",",
+      "key": "file"
+    },
+    {
+      "name": "a list in place of an object",
+      "config": [],
+      "key": "file"
+    },
+    {
+      "name": "an empty name of the person",
+      "config": {
+        "you": ""
+      },
+      "key": "you"
+    },
+    {
+      "name": "no language",
+      "config": {
+        "languages": []
+      },
+      "key": "languages"
+    },
+    {
+      "name": "port above range",
+      "config": {
+        "port": 70000
+      },
+      "key": "port"
+    },
+    {
+      "name": "port as text",
+      "config": {
+        "port": "4741"
+      },
+      "key": "port"
+    },
+    {
+      "name": "recordCalls as text",
+      "config": {
+        "recordCalls": "no"
+      },
+      "key": "recordCalls"
+    },
+    {
+      "name": "no area",
+      "config": {
+        "areas": []
+      },
+      "key": "areas"
+    },
+    {
+      "name": "an area with a slash",
+      "config": {
+        "areas": [
+          {
+            "name": "Work/2031"
+          }
+        ]
+      },
+      "key": "areas"
+    },
+    {
+      "name": "an area that begins with a dot",
+      "config": {
+        "areas": [
+          {
+            "name": ".Work"
+          }
+        ]
+      },
+      "key": "areas"
+    },
+    {
+      "name": "an area with a colon",
+      "config": {
+        "areas": [
+          {
+            "name": "Work: here"
+          }
+        ]
+      },
+      "key": "areas"
+    },
+    {
+      "name": "two areas of one name",
+      "config": {
+        "areas": [
+          {
+            "name": "Work"
+          },
+          {
+            "name": "Work"
+          }
+        ]
+      },
+      "key": "areas"
+    },
+    {
+      "name": "a program without bundleIds",
+      "config": {
+        "callPrograms": [
+          {
+            "name": "Calls"
+          }
+        ]
+      },
+      "key": "callPrograms"
+    },
+    {
+      "name": "a pattern that cannot be read",
+      "config": {
+        "callPrograms": [
+          {
+            "name": "Calls",
+            "bundleIds": [
+              "org.example.calls"
+            ],
+            "titlePatterns": [
+              "("
+            ]
+          }
+        ]
+      },
+      "key": "callPrograms"
+    }
+  ],
+  "changes": [
+    {"name": "only the named key is put in", "text": "{\n  \"you\": \"Alice\",\n  \"mine\": {\"kept\": 1},\n  \"areas\": [{\"name\": \"Work\", \"colour\": \"red\"}, {\"name\": \"Private\", \"learnVoices\": false}]\n}\n", "change": {"languages": ["en"]}, "file": {"you": "Alice", "mine": {"kept": 1}, "areas": [{"name": "Work", "colour": "red"}, {"name": "Private", "learnVoices": false}], "languages": ["en"]}},
+    {"name": "a folder, and a key of the area that nobody here knows stays", "text": "{\n  \"you\": \"Alice\",\n  \"mine\": {\"kept\": 1},\n  \"areas\": [{\"name\": \"Work\", \"colour\": \"red\"}, {\"name\": \"Private\", \"learnVoices\": false}]\n}\n", "change": {"folder": {"area": "Work", "folder": "~/notes"}}, "file": {"you": "Alice", "mine": {"kept": 1}, "areas": [{"name": "Work", "colour": "red", "folder": "~/notes"}, {"name": "Private", "learnVoices": false}]}},
+    {"name": "an empty folder means no copies", "text": "{\n  \"you\": \"Alice\",\n  \"mine\": {\"kept\": 1},\n  \"areas\": [{\"name\": \"Work\", \"colour\": \"red\"}, {\"name\": \"Private\", \"learnVoices\": false}]\n}\n", "change": {"folder": {"area": "Work", "folder": ""}}, "file": {"you": "Alice", "mine": {"kept": 1}, "areas": [{"name": "Work", "colour": "red", "folder": null}, {"name": "Private", "learnVoices": false}]}},
+    {"name": "an area added", "text": "{\n  \"you\": \"Alice\",\n  \"mine\": {\"kept\": 1},\n  \"areas\": [{\"name\": \"Work\", \"colour\": \"red\"}, {\"name\": \"Private\", \"learnVoices\": false}]\n}\n", "change": {"add": {"name": "Home", "folder": null, "learnVoices": true}}, "file": {"you": "Alice", "mine": {"kept": 1}, "areas": [{"name": "Work", "colour": "red"}, {"name": "Private", "learnVoices": false}, {"name": "Home", "folder": null, "learnVoices": true}]}},
+    {"name": "an area taken out", "text": "{\n  \"you\": \"Alice\",\n  \"mine\": {\"kept\": 1},\n  \"areas\": [{\"name\": \"Work\", \"colour\": \"red\"}, {\"name\": \"Private\", \"learnVoices\": false}]\n}\n", "change": {"remove": "Private"}, "file": {"you": "Alice", "mine": {"kept": 1}, "areas": [{"name": "Work", "colour": "red"}]}},
+    {"name": "no file yet", "text": null, "change": {"languages": ["pl"]}, "file": {"languages": ["pl"]}},
+    {"name": "the last language", "text": "{\n  \"you\": \"Alice\",\n  \"mine\": {\"kept\": 1},\n  \"areas\": [{\"name\": \"Work\", \"colour\": \"red\"}, {\"name\": \"Private\", \"learnVoices\": false}]\n}\n", "change": {"languages": []}, "refused": "languages"},
+    {"name": "the last area", "text": "{\"areas\": [{\"name\": \"Work\"}]}", "change": {"remove": "Work"}, "refused": "areas"},
+    {"name": "a name that is taken", "text": "{\n  \"you\": \"Alice\",\n  \"mine\": {\"kept\": 1},\n  \"areas\": [{\"name\": \"Work\", \"colour\": \"red\"}, {\"name\": \"Private\", \"learnVoices\": false}]\n}\n", "change": {"add": {"name": "Work", "folder": null, "learnVoices": true}}, "refused": "areas"}
+  ],
+  "gone": [
+    { "name": "no config.json, and nothing was ever set up", "there": [], "read": "defaults" },
+    { "name": "no config.json after the setup", "there": ["data/setup-done"], "read": "wrong", "key": "file" },
+    { "name": "no config.json beside a meeting", "there": ["data/meetings/Work/2031.03.10 09.00 - Meeting/meeting.json"], "read": "wrong", "key": "file" },
+    { "name": "an area folder with no meeting says nothing", "there": ["data/meetings/Work/.keep"], "read": "defaults" }
+  ]
+}

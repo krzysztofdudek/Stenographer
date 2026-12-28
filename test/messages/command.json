@@ -1,0 +1,101 @@
+{
+  "run": [
+    "<node-path>",
+    "program/current/src/main.ts",
+    "<words>"
+  ],
+  "cases": [
+    {
+      "name": "transcribed",
+      "words": [
+        "process",
+        "/tmp/world/data/meetings/Work/2031.03.10 09.00 - Meeting",
+        "--owned"
+      ],
+      "exit": 0,
+      "app": "done"
+    },
+    {
+      "name": "it waits",
+      "words": [
+        "process",
+        "/tmp/world/data/meetings/Work/2031.03.10 09.00 - Meeting",
+        "--owned"
+      ],
+      "exit": 75,
+      "app": "waits: ask again at start, and when the settings or cache/models/ready change"
+    },
+    {
+      "name": "it failed",
+      "words": [
+        "process",
+        "/tmp/world/data/meetings/Work/2031.03.10 09.00 - Meeting",
+        "--owned"
+      ],
+      "exit": 1,
+      "app": "failed"
+    },
+    {
+      "name": "the page server dies",
+      "words": [
+        "ui",
+        "--port",
+        "4741",
+        "--owned"
+      ],
+      "exit": 1,
+      "app": "start it again"
+    },
+    {
+      "name": "the port is taken",
+      "words": [
+        "ui",
+        "--port",
+        "4741",
+        "--owned"
+      ],
+      "exit": 4,
+      "app": "port taken: ask again every five seconds"
+    },
+    {
+      "name": "tidied",
+      "words": [
+        "tidy"
+      ],
+      "exit": 0,
+      "app": "nothing to do"
+    },
+    {
+      "name": "not busy",
+      "words": [
+        "busy"
+      ],
+      "exit": 0,
+      "stdout": ""
+    },
+    {
+      "name": "busy",
+      "words": [
+        "busy"
+      ],
+      "exit": 1,
+      "stdout": "a meeting is being recorded\n"
+    },
+    {
+      "name": "unknown words",
+      "words": [
+        "fly"
+      ],
+      "exit": 2
+    },
+    {
+      "name": "a failure",
+      "words": [
+        "delete",
+        "/tmp/world/data/meetings/Work/2031.03.10 09.00 - Meeting"
+      ],
+      "exit": 1,
+      "stderr": "stenographer: still being recorded\n"
+    }
+  ]
+}

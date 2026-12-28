@@ -1,0 +1,182 @@
+{
+  "program": {
+    "run": [
+      "uv",
+      "run",
+      "--offline",
+      "--python",
+      "3.12",
+      "--with-requirements",
+      "requirements.txt",
+      "python",
+      "main.py"
+    ],
+    "environment": [
+      "HF_HUB_OFFLINE",
+      "STENOGRAPHER_MODELS",
+      "STENOGRAPHER_PROMPT",
+      "STENOGRAPHER_LANGS"
+    ],
+    "values": {
+      "HF_HUB_OFFLINE": "1",
+      "STENOGRAPHER_MODELS": "/tmp/world/cache/models",
+      "STENOGRAPHER_PROMPT": "Sprint, Alice, Bob",
+      "STENOGRAPHER_LANGS": "pl,en,ru,es"
+    }
+  },
+  "track": [
+    {
+      "name": "one speaker",
+      "words": [
+        "track",
+        "pieces.json",
+        "out.json",
+        "--one-speaker"
+      ],
+      "pieces": [
+        {
+          "wav": "/tmp/work/mic-0.wav",
+          "at": 0
+        },
+        {
+          "wav": "/tmp/work/mic-1.wav",
+          "at": 300.5
+        }
+      ],
+      "out": {
+        "seconds": 30.0,
+        "utterances": [
+          {
+            "start": 2.0,
+            "end": 5.0,
+            "speaker": 0,
+            "lang": "en",
+            "text": "Good morning, let us start with the release."
+          }
+        ],
+        "voices": {
+          "0": {
+            "model": "redimnet2-b6-vox2-lm",
+            "seconds": 12.0,
+            "embedding": [
+              0.6,
+              0.8
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "several speakers",
+      "words": [
+        "track",
+        "pieces.json",
+        "out.json",
+        "--speakers"
+      ],
+      "pieces": [
+        {
+          "wav": "/tmp/work/app-0.wav",
+          "at": 0
+        }
+      ],
+      "out": {
+        "seconds": 30.0,
+        "utterances": [
+          {
+            "start": 2.0,
+            "end": 5.0,
+            "speaker": 0,
+            "lang": "en",
+            "text": "Good morning, let us start with the release."
+          },
+          {
+            "start": 15.0,
+            "end": 18.0,
+            "speaker": 1,
+            "lang": "en",
+            "text": "The tests may not be ready.",
+            "unclear": true
+          }
+        ],
+        "voices": {
+          "0": {
+            "model": "redimnet2-b6-vox2-lm",
+            "seconds": 12.0,
+            "embedding": [
+              0.6,
+              0.8
+            ]
+          }
+        },
+        "turns": {
+          "model": "redimnet2-b6-vox2-lm",
+          "prints": {
+            "2.00": [
+              0.6,
+              0.8
+            ],
+            "15.00": [
+              0.6,
+              0.8
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nobody spoke",
+      "words": [
+        "track",
+        "pieces.json",
+        "out.json",
+        "--one-speaker"
+      ],
+      "pieces": [
+        {
+          "wav": "/tmp/work/mic-0.wav",
+          "at": 0
+        }
+      ],
+      "out": {
+        "seconds": 30.0,
+        "utterances": [],
+        "voices": {}
+      }
+    }
+  ],
+  "clips": [
+    {
+      "name": "two clips",
+      "words": [
+        "clips",
+        "wavs.json",
+        "out.json"
+      ],
+      "wavs": [
+        "/tmp/work/1.wav",
+        "/tmp/work/2.wav"
+      ],
+      "out": {
+        "model": "redimnet2-b6-vox2-lm",
+        "embeddings": [
+          [
+            0.6,
+            0.8
+          ],
+          [
+            0.6,
+            0.8
+          ]
+        ]
+      }
+    }
+  ],
+  "failed": [
+    {
+      "name": "not 16 kHz mono",
+      "exit": 1,
+      "stderr": "/tmp/work/app-0.wav: expected 16 kHz mono"
+    }
+  ]
+}

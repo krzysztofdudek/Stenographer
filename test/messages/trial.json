@@ -1,0 +1,880 @@
+{
+  "agreement": "sim/main.ts starts the made-up app (oma.stenographer.trial) and both write one JSON object per line: requests to its stdin, calls and answers to its stdout, nothing else there. One request at a time: the app writes its calls, then one answer with the same n. It moves only on a request: its clock is what `start` and `at` say, and `next` is its next due moment. It reads and writes meetings on the real disk under base. It never shows a window, an icon or a sheet unless show is true. `at` runs every due moment up to `now`, in order, and writes all their calls before the answer. `choose` names another button with `button`. A submenu in a menu is `item` with its `items`; `field` is the text of the field that has the focus, else null. After writing into a piece the world sets the file's time to its own clock, as the app does at every `at`: after a kill the meeting ends there.",
+  "cases": [
+    {
+      "name": "starts, not set up",
+      "send": {
+        "n": 1,
+        "do": "start",
+        "base": "/tmp/world",
+        "defaults": "/tmp/repo/src/shared/domain/defaults.json",
+        "now": "2031-03-10T09:00:00.000Z",
+        "zone": "UTC",
+        "seed": 1,
+        "pid": 4321,
+        "show": false,
+        "microphone": "notAsked",
+        "accessibility": false,
+        "icon": "/tmp/repo/app/drawing/Icon.svg"
+      },
+      "calls": [
+        {
+          "call": "serve",
+          "port": 4780
+        }
+      ],
+      "answer": {
+        "n": 1,
+        "ok": true,
+        "next": "2031-03-10T09:00:02.000Z"
+      }
+    },
+    {
+      "name": "the page server answers",
+      "send": {
+        "n": 2,
+        "do": "page-server",
+        "answers": true
+      },
+      "answer": {
+        "n": 2,
+        "ok": true
+      }
+    },
+    {
+      "name": "the page server asks to record before the setup: refused",
+      "send": {
+        "n": 3,
+        "do": "asked",
+        "ask": {
+          "n": 101,
+          "ask": "record",
+          "area": "Work"
+        }
+      },
+      "answer": {
+        "n": 3,
+        "answer": {
+          "n": 101,
+          "refused": "not set up yet: nothing is recorded"
+        }
+      }
+    },
+    {
+      "name": "the sheet asked for by the page, and not agreed to",
+      "send": {
+        "n": 4,
+        "do": "asked",
+        "ask": {
+          "n": 102,
+          "ask": "setup"
+        },
+        "button": "Not now"
+      },
+      "answer": {
+        "n": 4,
+        "answer": {
+          "n": 102,
+          "ok": true
+        },
+        "sheet": {
+          "title": "Tell the others that you record",
+          "text": "<the sheet's text>",
+          "buttons": [
+            "I understand, continue",
+            "Not now"
+          ],
+          "pressed": "Not now"
+        }
+      }
+    },
+    {
+      "name": "nothing is recorded still",
+      "send": {
+        "n": 5,
+        "do": "asked",
+        "ask": {
+          "n": 103,
+          "ask": "record",
+          "area": "Work"
+        }
+      },
+      "answer": {
+        "n": 5,
+        "answer": {
+          "n": 103,
+          "refused": "not set up yet: nothing is recorded"
+        }
+      }
+    },
+    {
+      "name": "the page server ends",
+      "send": {
+        "n": 6,
+        "do": "page-server",
+        "ended": 4
+      },
+      "answer": {
+        "n": 6,
+        "ok": true
+      }
+    },
+    {
+      "name": "the time moves to the next due moment",
+      "send": {
+        "n": 7,
+        "do": "at",
+        "now": "2031-03-10T09:00:02.000Z"
+      },
+      "answer": {
+        "n": 7,
+        "ok": true,
+        "next": "2031-03-10T09:00:04.000Z"
+      }
+    },
+    {
+      "name": "the menu",
+      "send": {
+        "n": 8,
+        "do": "look-menu"
+      },
+      "answer": {
+        "n": 8,
+        "menu": [
+          {
+            "line": "Not set up yet: nothing is recorded"
+          },
+          {
+            "separator": true
+          },
+          {
+            "item": "Finish setting up…"
+          },
+          {
+            "separator": true
+          },
+          {
+            "item": "Meetings…"
+          },
+          {
+            "item": "Settings…"
+          },
+          {
+            "item": "Glossary of names…"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a menu item with a sheet; its first button unless another is named",
+      "send": {
+        "n": 9,
+        "do": "choose",
+        "path": [
+          "Finish setting up…"
+        ]
+      },
+      "calls": [
+        {
+          "call": "permissions"
+        }
+      ],
+      "answer": {
+        "n": 9,
+        "ok": true,
+        "sheet": {
+          "title": "Tell the others that you record",
+          "text": "<the sheet's text>",
+          "buttons": [
+            "I understand, continue",
+            "Not now"
+          ],
+          "pressed": "I understand, continue"
+        }
+      }
+    },
+    {
+      "name": "permissions are set; answered ends the request the app is waiting on",
+      "send": {
+        "n": 10,
+        "do": "permissions",
+        "microphone": "allowed",
+        "accessibility": true,
+        "answered": true
+      },
+      "answer": {
+        "n": 10,
+        "ok": true
+      }
+    },
+    {
+      "name": "the programs that play or use the microphone",
+      "send": {
+        "n": 11,
+        "do": "processes",
+        "processes": [
+          {
+            "id": 7,
+            "bundle": "com.microsoft.teams2",
+            "input": true
+          }
+        ]
+      },
+      "answer": {
+        "n": 11,
+        "ok": true
+      }
+    },
+    {
+      "name": "the titles a program's windows show",
+      "send": {
+        "n": 12,
+        "do": "titles",
+        "titles": {
+          "Microsoft Teams": [
+            "Planning | Microsoft Teams"
+          ]
+        }
+      },
+      "answer": {
+        "n": 12,
+        "ok": true
+      }
+    },
+    {
+      "name": "a call is recorded: the app makes each piece empty, the world writes what is said into it",
+      "send": {
+        "n": 13,
+        "do": "at",
+        "now": "2031-03-10T09:00:04.000Z"
+      },
+      "calls": [
+        {
+          "call": "record",
+          "track": "mic",
+          "file": "/tmp/world/data/meetings/Work/2031.03.10 09.00 - Meeting/Recording - microphone 001.caf"
+        },
+        {
+          "call": "record",
+          "track": "app",
+          "file": "/tmp/world/data/meetings/Work/2031.03.10 09.00 - Meeting/Recording - call 001.caf",
+          "processes": [
+            7
+          ]
+        }
+      ],
+      "answer": {
+        "n": 13,
+        "ok": true,
+        "next": "2031-03-10T09:00:05.000Z"
+      }
+    },
+    {
+      "name": "the device changes: a new piece is due",
+      "send": {
+        "n": 14,
+        "do": "device-changed",
+        "track": "mic"
+      },
+      "calls": [
+        {
+          "call": "stopped",
+          "file": "/tmp/world/data/meetings/Work/2031.03.10 09.00 - Meeting/Recording - microphone 001.caf"
+        },
+        {
+          "call": "record",
+          "track": "mic",
+          "file": "/tmp/world/data/meetings/Work/2031.03.10 09.00 - Meeting/Recording - microphone 002.caf"
+        }
+      ],
+      "answer": {
+        "n": 14,
+        "ok": true
+      }
+    },
+    {
+      "name": "a track cannot be recorded",
+      "send": {
+        "n": 15,
+        "do": "sound-fails",
+        "mic": {
+          "diskFull": false,
+          "why": "no input device"
+        },
+        "app": null
+      },
+      "answer": {
+        "n": 15,
+        "ok": true
+      }
+    },
+    {
+      "name": "the disk fills: writes fail and open pieces say so",
+      "send": {
+        "n": 16,
+        "do": "disk",
+        "full": true
+      },
+      "answer": {
+        "n": 16,
+        "ok": true
+      }
+    },
+    {
+      "name": "both tracks can be recorded again",
+      "send": {
+        "n": 17,
+        "do": "sound-fails",
+        "mic": null,
+        "app": null
+      },
+      "answer": {
+        "n": 17,
+        "ok": true
+      }
+    },
+    {
+      "name": "the disk has room again",
+      "send": {
+        "n": 18,
+        "do": "disk",
+        "full": false
+      },
+      "answer": {
+        "n": 18,
+        "ok": true
+      }
+    },
+    {
+      "name": "a jump runs every due moment on the way: the ended page server is started again",
+      "send": {
+        "n": 19,
+        "do": "at",
+        "now": "2031-03-10T09:00:40.000Z"
+      },
+      "calls": [
+        {
+          "call": "serve",
+          "port": 4780
+        }
+      ],
+      "answer": {
+        "n": 19,
+        "ok": true,
+        "next": "2031-03-10T09:00:42.000Z"
+      }
+    },
+    {
+      "name": "the program lets the microphone go",
+      "send": {
+        "n": 20,
+        "do": "processes",
+        "processes": [
+          {
+            "id": 7,
+            "bundle": "com.microsoft.teams2",
+            "input": false
+          }
+        ]
+      },
+      "answer": {
+        "n": 20,
+        "ok": true
+      }
+    },
+    {
+      "name": "20 seconds later the call is over, and the meeting waits for nothing: it is transcribed",
+      "send": {
+        "n": 21,
+        "do": "at",
+        "now": "2031-03-10T09:01:00.000Z"
+      },
+      "calls": [
+        {
+          "call": "stopped",
+          "file": "/tmp/world/data/meetings/Work/2031.03.10 09.00 - Meeting/Recording - microphone 002.caf"
+        },
+        {
+          "call": "stopped",
+          "file": "/tmp/world/data/meetings/Work/2031.03.10 09.00 - Meeting/Recording - call 001.caf"
+        },
+        {
+          "call": "run",
+          "id": 1,
+          "words": [
+            "process",
+            "/tmp/world/data/meetings/Work/2031.03.10 09.00 - Meeting",
+            "--owned"
+          ]
+        }
+      ],
+      "answer": {
+        "n": 21,
+        "ok": true,
+        "next": "2031-03-10T09:01:02.000Z"
+      }
+    },
+    {
+      "name": "an item in a submenu; by hand all sound of the Mac is taken",
+      "send": {
+        "n": 22,
+        "do": "choose",
+        "path": [
+          "Record now",
+          "Private"
+        ]
+      },
+      "calls": [
+        {
+          "call": "record",
+          "track": "mic",
+          "file": "/tmp/world/data/meetings/Private/2031.03.10 09.01 - Meeting/Recording - microphone 001.caf"
+        },
+        {
+          "call": "record",
+          "track": "app",
+          "file": "/tmp/world/data/meetings/Private/2031.03.10 09.01 - Meeting/Recording - call 001.caf",
+          "processes": null
+        }
+      ],
+      "answer": {
+        "n": 22,
+        "ok": true
+      }
+    },
+    {
+      "name": "no such item",
+      "send": {
+        "n": 23,
+        "do": "choose",
+        "path": [
+          "Stop"
+        ]
+      },
+      "answer": {
+        "n": 23,
+        "error": "no menu item: Stop"
+      }
+    },
+    {
+      "name": "a recording by hand is stopped from the menu",
+      "send": {
+        "n": 24,
+        "do": "choose",
+        "path": [
+          "Stop recording"
+        ]
+      },
+      "calls": [
+        {
+          "call": "stopped",
+          "file": "/tmp/world/data/meetings/Private/2031.03.10 09.01 - Meeting/Recording - microphone 001.caf"
+        },
+        {
+          "call": "stopped",
+          "file": "/tmp/world/data/meetings/Private/2031.03.10 09.01 - Meeting/Recording - call 001.caf"
+        }
+      ],
+      "answer": {
+        "n": 24,
+        "ok": true
+      }
+    },
+    {
+      "name": "that run has ended, the world having written `done` into the meeting's file; the next meeting is asked for",
+      "send": {
+        "n": 25,
+        "do": "ended",
+        "id": 1,
+        "exit": 0
+      },
+      "calls": [
+        {
+          "call": "run",
+          "id": 2,
+          "words": [
+            "process",
+            "/tmp/world/data/meetings/Private/2031.03.10 09.01 - Meeting",
+            "--owned"
+          ]
+        }
+      ],
+      "answer": {
+        "n": 25,
+        "ok": true
+      }
+    },
+    {
+      "name": "the menu opens the window, which is never shown",
+      "send": {
+        "n": 26,
+        "do": "choose",
+        "path": [
+          "Meetings…"
+        ]
+      },
+      "calls": [
+        {
+          "call": "present"
+        }
+      ],
+      "answer": {
+        "n": 26,
+        "ok": true
+      }
+    },
+    {
+      "name": "the page, once it has loaded and no request of it is open",
+      "send": {
+        "n": 27,
+        "do": "look-page"
+      },
+      "answer": {
+        "n": 27,
+        "page": {
+          "text": "<what a person would read, one line per block>",
+          "controls": [
+            "Meetings",
+            "People",
+            "Ears",
+            "Planning",
+            "Open the transcript",
+            "Show the folder",
+            "Delete…"
+          ],
+          "field": null
+        }
+      }
+    },
+    {
+      "name": "a control, by the text on it or else its title; answered when the page is quiet again",
+      "send": {
+        "n": 28,
+        "do": "press",
+        "control": "Delete…"
+      },
+      "answer": {
+        "n": 28,
+        "ok": true
+      }
+    },
+    {
+      "name": "no such control; of two with one text the first is pressed",
+      "send": {
+        "n": 29,
+        "do": "press",
+        "control": "Publish"
+      },
+      "answer": {
+        "n": 29,
+        "error": "no control: Publish"
+      }
+    },
+    {
+      "name": "text into the field that has the focus, then Return",
+      "send": {
+        "n": 30,
+        "do": "type",
+        "text": "Bob"
+      },
+      "answer": {
+        "n": 30,
+        "ok": true
+      }
+    },
+    {
+      "name": "a file opened for the person",
+      "send": {
+        "n": 31,
+        "do": "choose",
+        "path": [
+          "Settings…"
+        ]
+      },
+      "calls": [
+        {
+          "call": "open",
+          "file": "/tmp/world/config/config.json"
+        }
+      ],
+      "answer": {
+        "n": 31,
+        "ok": true
+      }
+    },
+    {
+      "name": "the page server asks to record: its answer is what the app writes back",
+      "send": {
+        "n": 32,
+        "do": "asked",
+        "ask": {
+          "n": 1,
+          "ask": "record",
+          "area": "Work"
+        }
+      },
+      "calls": [
+        {
+          "call": "record",
+          "track": "mic",
+          "file": "/tmp/world/data/meetings/Work/2031.03.10 09.01 - Meeting/Recording - microphone 001.caf"
+        },
+        {
+          "call": "record",
+          "track": "app",
+          "file": "/tmp/world/data/meetings/Work/2031.03.10 09.01 - Meeting/Recording - call 001.caf",
+          "processes": null
+        }
+      ],
+      "answer": {
+        "n": 32,
+        "answer": {
+          "n": 1,
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "the app refuses",
+      "send": {
+        "n": 33,
+        "do": "asked",
+        "ask": {
+          "n": 2,
+          "ask": "record",
+          "area": "Work"
+        }
+      },
+      "answer": {
+        "n": 33,
+        "answer": {
+          "n": 2,
+          "refused": "already recording"
+        }
+      }
+    },
+    {
+      "name": "the setup is answered at once, and its sheet opens",
+      "send": {
+        "n": 34,
+        "do": "asked",
+        "ask": {
+          "n": 3,
+          "ask": "setup"
+        }
+      },
+      "answer": {
+        "n": 34,
+        "answer": {
+          "n": 3,
+          "ok": true
+        },
+        "sheet": {
+          "title": "Tell the others that you record",
+          "text": "<the sheet's text>",
+          "buttons": [
+            "I understand, continue",
+            "Not now"
+          ],
+          "pressed": "I understand, continue"
+        }
+      }
+    },
+    {
+      "name": "a key pressed in the page",
+      "send": {
+        "n": 35,
+        "do": "key",
+        "key": "ArrowLeft"
+      },
+      "answer": {
+        "n": 35,
+        "ok": true
+      }
+    },
+    {
+      "name": "the page stops the recording by hand",
+      "send": {
+        "n": 36,
+        "do": "asked",
+        "ask": {
+          "n": 4,
+          "ask": "stop"
+        }
+      },
+      "calls": [
+        {
+          "call": "stopped",
+          "file": "/tmp/world/data/meetings/Work/2031.03.10 09.01 - Meeting/Recording - microphone 001.caf"
+        },
+        {
+          "call": "stopped",
+          "file": "/tmp/world/data/meetings/Work/2031.03.10 09.01 - Meeting/Recording - call 001.caf"
+        }
+      ],
+      "answer": {
+        "n": 36,
+        "answer": {
+          "n": 4,
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "nothing left to stop",
+      "send": {
+        "n": 37,
+        "do": "asked",
+        "ask": {
+          "n": 5,
+          "ask": "stop"
+        }
+      },
+      "answer": {
+        "n": 37,
+        "answer": {
+          "n": 5,
+          "refused": "nothing is recorded by hand"
+        }
+      }
+    },
+    {
+      "name": "an item in a submenu starts a recording whose end the disk will not take",
+      "send": {
+        "n": 38,
+        "do": "choose",
+        "path": [
+          "Record now",
+          "Work"
+        ]
+      },
+      "calls": [
+        {
+          "call": "record",
+          "track": "mic",
+          "file": "/tmp/world/data/meetings/Work/2031.03.10 09.01 - Meeting (2)/Recording - microphone 001.caf"
+        },
+        {
+          "call": "record",
+          "track": "app",
+          "file": "/tmp/world/data/meetings/Work/2031.03.10 09.01 - Meeting (2)/Recording - call 001.caf",
+          "processes": null
+        }
+      ],
+      "answer": {
+        "n": 38,
+        "ok": true
+      }
+    },
+    {
+      "name": "the disk is full when it is stopped",
+      "send": {
+        "n": 39,
+        "do": "disk",
+        "full": true
+      },
+      "answer": {
+        "n": 39,
+        "ok": true
+      }
+    },
+    {
+      "name": "the recording stops, its end unwritten",
+      "send": {
+        "n": 40,
+        "do": "choose",
+        "path": [
+          "Stop recording"
+        ]
+      },
+      "calls": [
+        {
+          "call": "stopped",
+          "file": "/tmp/world/data/meetings/Work/2031.03.10 09.01 - Meeting (2)/Recording - microphone 001.caf"
+        },
+        {
+          "call": "stopped",
+          "file": "/tmp/world/data/meetings/Work/2031.03.10 09.01 - Meeting (2)/Recording - call 001.caf"
+        }
+      ],
+      "answer": {
+        "n": 40,
+        "ok": true
+      }
+    },
+    {
+      "name": "room again",
+      "send": {
+        "n": 41,
+        "do": "disk",
+        "full": false
+      },
+      "answer": {
+        "n": 41,
+        "ok": true
+      }
+    },
+    {
+      "name": "the end is written at the next moment",
+      "send": {
+        "n": 42,
+        "do": "at",
+        "now": "2031-03-10T09:01:04.000Z"
+      },
+      "answer": {
+        "n": 42,
+        "ok": true,
+        "next": "2031-03-10T09:01:06.000Z"
+      }
+    },
+    {
+      "name": "config.json is gone after the setup: a wrong setting",
+      "send": {
+        "n": 43,
+        "do": "at",
+        "now": "2031-03-10T09:01:06.000Z"
+      },
+      "answer": {
+        "n": 43,
+        "ok": true,
+        "next": "2031-03-10T09:01:08.000Z"
+      }
+    },
+    {
+      "name": "no new file is made for it: Settings opens the folder",
+      "send": {
+        "n": 44,
+        "do": "choose",
+        "path": [
+          "Settings…"
+        ]
+      },
+      "calls": [
+        {
+          "call": "open",
+          "file": "/tmp/world/config"
+        }
+      ],
+      "answer": {
+        "n": 44,
+        "ok": true
+      }
+    },
+    {
+      "name": "quits as at the end of a session; `app dies` kills the process instead",
+      "send": {
+        "n": 45,
+        "do": "quit"
+      },
+      "calls": [
+        {
+          "call": "stop-serving"
+        }
+      ],
+      "answer": {
+        "n": 45,
+        "ok": true
+      }
+    }
+  ]
+}

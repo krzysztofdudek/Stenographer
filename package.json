@@ -1,0 +1,18 @@
+{
+  "name": "stenographer",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node test/run.mjs",
+    "test:all": "node test/run.mjs --all",
+    "types": "tsc",
+    "test:app": "if [ \"$(uname)\" = Darwin ]; then swift run -q app-test || exit; fi; python3 -B -m unittest discover -s test/app; s=$?; [ $s -eq 5 ] || exit $s"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}

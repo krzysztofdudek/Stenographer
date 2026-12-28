@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Takes Stenographer away: the launchd job and the program. Settings, meetings and models stay. `--all` only says what
+# would be deleted besides; `--all --yes` deletes it.
+# Ends with 75 when the app is busy and was left alone.
+set -euo pipefail
+[ "$(uname)" = Darwin ] || { echo "Stenographer runs on macOS for now." >&2; exit 2; }
+case "$*" in ""|--all|"--all --yes") ;; *) echo "usage: off [--all [--yes]]" >&2; exit 2 ;; esac
+repo="$(cd "$(dirname "$0")" && pwd -P)"
+base="${STENOGRAPHER_HOME:-$HOME/.oma/stenographer}"
+case "$base" in /*) ;; *) base="$PWD/$base" ;; esac
+base="${base%/}"
+export STENOGRAPHER_HOME="$base"
+program="$base/program"
+label="oma.stenographer"
+plist="$HOME/Library/LaunchAgents/$label.plist"
+domain="gui/$(id -u)"
+# Nothing is removed where `up` has not left its mark: the folder may be somebody's own.
+[ -f "$base/.stenographer" ] || { echo "Nothing is removed: $base does not bear the mark of up. If Stenographer lives there, run up first." >&2; exit 1; }
+node="$(cat "$program/node-path" 2>/dev/null || command -v node || true)"
+
+# Said first and alone: nothing is stopped, changed or deleted.
+if [ "$*" = --all ]; then
+  "$node" -e 'const fs = require("fs"), path = require("path"), base = process.argv[1];
+const folders = (p) => { try { return fs.readdirSync(p, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => path.join(p, e.name)); } catch { return []; } };
+const meetings = folders(path.join(base, "data", "meetings")).flatMap(folders).length;
+let voices = {}; try { voices = JSON.parse(fs.readFileSync(path.join(base, "data", "voices.json"), "utf8")); } catch {}
+const people = Object.keys(voices.people ?? {}).length, own = (voices.me ?? []).length > 0;
+console.log(`Nothing was deleted, and Stenographer is left as it was.
+./off --all --yes would delete for good, and it cannot come back:
+  meetings: ${meetings}
+  people with a voice print: ${people}${own ? ", and your own voice print" : ""}
+  your settings: ${base}/config
+  the models and the logs: ${base}/cache
+Copies in your areas\u2019 folders would stay.`);' "$base"
+  exit 1
+fi
+
+if ! said="$("$node" "$repo/src/main.ts" busy </dev/null)"; then
+  echo "Stenographer is left as it is: ${said:-it cannot be found out whether it records}."
+  exit 75
+fi
+
+loaded() { launchctl print "$domain/$label" >/dev/null 2>&1; }
+# The job of another folder's installation is left alone.
+xml() { printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'; }
+this=""; ! grep -qF "<string>$(xml "$program/Stenographer.app/Contents/MacOS/Stenographer")</string>" "$plist" 2>/dev/null || this=1
+if [ -n "$this" ] && loaded; then
+  launchctl bootout "$domain/$label" || true
+  for _ in 1 2 3 4 5 6 7 8 9 10; do loaded || break; sleep 1; done
+  ! loaded || { echo "Stenographer is left as it is: its app did not stop." >&2; exit 1; }
+fi
+[ -z "$this" ] || rm -f "$plist"
+rm -rf "$program"
+
+if [ "$*" = "--all --yes" ]; then
+  # Only our own folders: STENOGRAPHER_HOME may name a folder that holds other things.
+  rm -rf "$base/config" "$base/data" "$base/cache"
+  rm -f "$base/.stenographer"
+  rmdir "$base" 2>/dev/null || true
+  echo "Stenographer is off. Its settings, meetings and models are deleted; copies in your areas' folders stay."
+else
+  echo "Stenographer is off. Kept: $base/config, $base/data (your meetings), $base/cache (models and logs)."
+fi
