@@ -2,7 +2,7 @@
 
 Stenographer records your meetings and writes them down on your own Mac.
 
-**This is an early version. Recording live sound has not been tried yet.** It has run on made-up speech, imported from a file. macOS's permission questions and the titles of real Teams windows are untried too.
+**This is an early version. One recording started by hand has worked with real sound: the microphone and the Mac's sound on two tracks.** Not tried yet: a Teams call that starts recording by itself, the titles of real Teams windows, a change of audio device or sleep during a meeting, and an area's folder with real meetings.
 
 ## What it does
 

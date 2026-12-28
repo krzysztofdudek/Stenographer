@@ -83,7 +83,9 @@ The higher row wins. All states of the icon, and the app's own icon, are drawn i
 - **Dismiss the error**. **Meetings…** opens the window, **Settings…** the file `config.json`, **Glossary of names…** the list of names to be spelled right.
 - No Quit: the next meeting would be missed. `off` ends the app.
 
-## Recording `(not tried yet)`
+## Recording
+
+With real sound, one recording started by hand has worked, with the microphone and the Mac's sound on two tracks. The rest here is `(not tried yet)`: a call that begins by itself, a new device or sleep in the middle.
 
 - A call begins when a program from the settings uses the microphone, and ends when it has left it for 20 seconds; its end is when it was last heard. Besides the microphone only that program's sound is taken.
 - The sound is written in pieces of five minutes, so a crash costs at most one. A new device begins a new piece. A track that does not start is tried again every five seconds. The end of a meeting that the disk does not take is written as soon as it does. After a crash the meeting ends with its last piece.
