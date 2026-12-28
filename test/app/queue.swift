@@ -4,7 +4,7 @@ import AppRules
 private func at(_ seconds: Double) -> Date { Date(timeIntervalSince1970: 1_930_000_000 + seconds) }
 
 private func meeting(_ id: String, _ status: MeetingStatus = .recorded, attempts: Int = 0, waits: String? = nil) -> Found {
-  Found(id: id, folder: "/made/up/\(id)", status: status, attempts: attempts, waits: waits, error: waits == nil ? nil : "the speaker model is missing, run up")
+  Found(id: id, folder: "/made/up/\(id)", status: status, attempts: attempts, waits: waits, error: waits == nil ? nil : "the speaker model is missing, run stenographer up")
 }
 
 func queueTests() {

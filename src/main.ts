@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { accessSync, constants } from 'node:fs';
+import { accessSync, constants, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,5 +76,5 @@ process.once('SIGTERM', () => process.exit(143));
 // The app holds our input open for as long as it lives.
 if (argv.includes('--owned')) process.stdin.on('end', () => process.exit(1)).resume().unref?.();
 
-const code = await words(app, argv, { out: (line) => console.log(line), err: (line) => console.error(line), cwd: process.cwd(), data: join(data, 'meetings') });
+const code = await words(app, argv, { out: (line) => console.log(line), err: (line) => console.error(line), cwd: process.cwd(), data: join(data, 'meetings'), version: JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version });
 if (code !== null) process.exitCode = code;

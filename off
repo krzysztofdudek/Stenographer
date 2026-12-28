@@ -9,6 +9,8 @@ repo="$(cd "$(dirname "$0")" && pwd -P)"
 base="${STENOGRAPHER_HOME:-$HOME/.oma/stenographer}"
 case "$base" in /*) ;; *) base="$PWD/$base" ;; esac
 base="${base%/}"
+# The installed copy knows by its own place where it stands.
+if ! [ "$repo" -ef "$base/program/current" ] && [ "${repo%/program/current}" != "$repo" ] && [ -f "${repo%/program/current}/.stenographer" ]; then base="${repo%/program/current}"; fi
 export STENOGRAPHER_HOME="$base"
 program="$base/program"
 label="oma.stenographer"
@@ -16,7 +18,10 @@ plist="$HOME/Library/LaunchAgents/$label.plist"
 domain="gui/$(id -u)"
 # Nothing is removed where `up` has not left its mark: the folder may be somebody's own.
 [ -f "$base/.stenographer" ] || { echo "Nothing is removed: $base does not bear the mark of up. If Stenographer lives there, run up first." >&2; exit 1; }
-node="$(cat "$program/node-path" 2>/dev/null || command -v node || true)"
+# The one that up wrote down, while it can be run; a Node that has moved is looked for on the PATH.
+node="$(cat "$program/node-path" 2>/dev/null || true)"
+[ -x "$node" ] || node="$(command -v node || true)"
+[ -n "$node" ] || { echo "Stenographer is left as it is: without Node it cannot be found out whether it records. Install Node 22.18 and run off again." >&2; exit 1; }
 
 # Said first and alone: nothing is stopped, changed or deleted.
 if [ "$*" = --all ]; then

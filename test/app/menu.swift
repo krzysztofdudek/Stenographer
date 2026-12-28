@@ -24,7 +24,7 @@ func menuTests() {
     var rows: [(inout MenuFacts) -> Void] = [
       { $0.error = "transcription failed (see the meetings window)" },
       { $0.takenPort = 4741 },
-      { $0.waiting = (2, "the speaker model is missing, run up") },
+      { $0.waiting = (2, "the speaker model is missing, run stenographer up") },
       { $0.pausedUntil = .distantFuture },
       { $0.microphoneRefused = true },
       { $0.setupDone = false },
@@ -36,7 +36,7 @@ func menuTests() {
     let lines: [(IconState, String)] = [
       (.failed, "Error: transcription failed (see the meetings window)"),
       (.failed, "Error: port 4741 is taken; change it in Settings"),
-      (.failed, "2 meetings wait: the speaker model is missing, run up"),
+      (.failed, "2 meetings wait: the speaker model is missing, run stenographer up"),
       (.paused, "Paused until you resume"),
       (.failed, "Error: the microphone is not allowed (System Settings → Privacy & Security)"),
       (.idle, "Not set up yet: nothing is recorded"),

@@ -113,7 +113,7 @@ async function demo(name: string, asked: number | null, show: boolean, after: nu
   const said: string[] = [];
   const ran = async (application: Day['app'], words: string[]) => {
     if (words[0] === 'ui') return 'the page of this day is already open';
-    const code = await command(application, words, { out: (line) => said.push(line), err: (line) => said.push(line), cwd: day!.root, data: `${day!.data}/meetings` });
+    const code = await command(application, words, { out: (line) => said.push(line), err: (line) => said.push(line), cwd: day!.root, data: `${day!.data}/meetings`, version: '0.1.0' });
     return [...said.splice(0), ...(code ? [`ended with ${code}`] : [])].join('\n');
   };
 
@@ -121,7 +121,7 @@ async function demo(name: string, asked: number | null, show: boolean, after: nu
     run: ran,
     sides: app ? (made) => madeUpSides((opened = made), {
       start: () => (program = madeUpProgram(app, (why) => { void end(why, 1); })),
-      command: async (words) => (await command(made.app, words, { out: () => {}, err: () => {}, cwd: made.root, data: `${made.data}/meetings` })) ?? 0,
+      command: async (words) => (await command(made.app, words, { out: () => {}, err: () => {}, cwd: made.root, data: `${made.data}/meetings`, version: '0.1.0' })) ?? 0,
       touch: (file, moment) => utimesSync(file, new Date(moment), new Date(moment)),
       start_with: { defaults: join(repo, 'src/shared/domain/defaults.json'), icon: join(repo, 'app/drawing/Icon.svg'), show, setUp: world.setUp, you: world.you },
     }) : undefined,

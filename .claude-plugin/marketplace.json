@@ -1,0 +1,13 @@
+{
+  "name": "stenographer-marketplace",
+  "owner": {
+    "name": "Stenographer"
+  },
+  "plugins": [
+    {
+      "name": "stenographer",
+      "source": "./plugin",
+      "description": "Lets an agent read what was said in the meetings that Stenographer wrote down on this Mac, and by whom, and import a recording."
+    }
+  ]
+}

@@ -31,6 +31,12 @@ Agreed on 28 December 2026:
 - **R18** Record now, Stop and the end of the setup in the window too.
 - **R19** The icon is one drawing in one file; another takes its place without a change of code.
 
+Asked for after the first version:
+
+- **R20** A release on GitHub with the built app and its SHA-256, so that a person, or a program that sets up computers, needs neither Apple's command line tools nor Swift.
+- **R21** Agents learn of Stenographer from a plugin, for Claude Code, Codex, GitHub Copilot, Cursor and Antigravity.
+- **R22** A program can set it up: from any folder, pinned, with one command that says whether it works.
+
 An **area** is a part of the person's life, such as Work, with its own meetings and folder for texts. A **voice print** is the numbers a voice is known by. A **sample** is a few seconds of it.
 
 ## The first start
@@ -66,7 +72,7 @@ The higher row wins. All states of the icon, and the app's own icon, are drawn i
 | Not set up | two lines | Not set up yet: nothing is recorded |
 | Microphone refused | folded corner | Error: the microphone is not allowed (System Settings → Privacy & Security) |
 | Paused | one line | Paused until 15:00 / Paused until you resume |
-| Meetings wait | folded corner | 2 meetings wait: the speaker model is missing, run up |
+| Meetings wait | folded corner | 2 meetings wait: the speaker model is missing, run stenographer up |
 | Window cannot open | folded corner | Error: port 4741 is taken; change it in Settings |
 | Something failed | folded corner | Error: transcription failed (see the meetings window) |
 | Idle | two lines | Waiting for a call / Calls are not recorded by themselves |
@@ -257,6 +263,8 @@ What the app cannot do it says, and the page shows it: "already recording", "not
 
 `up` leaves it at `~/.oma/stenographer/program/stenographer` and prints how to link it.
 
+`check` and `up` are those of the installed version, with their lines and exit codes, and answer also when Node is gone. This `up` needs no release: it brings what is missing, such as a model, mends the command, the settings and the launchd job, and starts an app that does not run. It brings no newer version. `check`, the menu and the meetings say "run stenographer up"; `check` writes its whole path.
+
 ```
 import <file> [--area <area>] [--title "<title>"]
 process <folder>                     /…/Private/2026.10.28 12.34 - Meeting
@@ -273,6 +281,9 @@ learn                                5 people from 41 labelled samples; 7 meetin
 tidy                                 3 recordings removed
 ui [--port <port>]                   http://127.0.0.1:4741  (Ctrl-C ends it; data: /…/data/meetings)
 busy                                 nothing, or why the app must not be stopped now
+check                                one line for each thing, as below
+up                                   brings what is missing: a model, the command, the settings
+version                              0.1.0
 ```
 
 - Only the app transcribes: `import` and `process` hand it the meeting. `import` takes what ffmpeg reads and leaves the file alone. The date comes from its name (`2026-10-28 12-34-06`), else its age.
@@ -283,14 +294,16 @@ busy                                 nothing, or why the app must not be stopped
 
 On another system: "Stenographer runs on macOS for now.", 2.
 
-**`up`** does the slow work while the old app runs. Its lines:
+**`up`** does the slow work while the old app runs. It starts from any folder.
 
-It takes a folder that is new, empty or bears its mark; else: "… holds other things, and Stenographer keeps its folder to itself." What it downloads has a fixed revision, and a file takes its place only with the expected SHA-256: else "… is not the file Stenographer expects." Every Python package is pinned with its hashes. A download that was cut off is finished by the next `up`. It leaves the folder readable by the account alone.
+It takes the ready app that lies beside it, and builds one only in a working copy without it. Before it changes anything it holds every file of the release against the list `SHA256SUMS` in it, and the app's signature against the identifier `oma.stenographer`. Both show a release that is damaged or mixed from two. Neither shows who made it: only the archive's own SHA-256, taken from where the person trusts it, does.
+
+It takes a folder that is new, empty or bears its mark. Empty folders and whatever lies in `cache/` do not count, because a program that sets up computers unpacks the release there first and may write beside it. Else: "… holds other things, and Stenographer keeps its folder to itself." What it downloads has a fixed revision, and a file takes its place only with the expected SHA-256: else "… is not the file Stenographer expects." Every Python package is pinned with its hashes. A download that was cut off is finished by the next `up`. It leaves the folder readable by the account alone. Its lines:
 
 ```
 model: silero_vad.onnx
 For you: the speaker model is not here. Accept its terms at https://huggingface.co/pyannote/speaker-diarization-community-1,
-sign in once (uvx --from huggingface_hub hf auth login), then run up again. Until then recordings wait; none is lost.
+sign in once (uvx --managed-python --from huggingface_hub hf auth login), then run up again. Until then recordings wait; none is lost.
 settings: /…/config/config.json
 Stenographer is running.
 To type "stenographer": ln -s /…/program/stenographer <a folder of your PATH>
@@ -299,13 +312,15 @@ For you: click its icon in the menu bar and choose "Finish setting up…". Until
 
 It ends with 0 (also "Stenographer is up to date."), or:
 
-- 75: "Stenographer is left as it is: a meeting is being recorded. Run up again later." It gives the true reason, and does not wait by itself.
+- 1: "Stenographer stands in /…/other already, and a Mac runs one. Take that one off first, or update it there; nothing was changed." It says so when the launchd job names another folder whose app is there or runs, before it asks anything else.
+- 75: "Stenographer is left as it is: a meeting is being recorded. Run up again later." It gives the true reason, and does not wait by itself. App, program, command and launchd job are then as they were; models, Python and missing settings may have come.
 - 1: "Icon.svg has no drawing named paused; nothing was changed."
-- 1: "Stenographer needs, and does not find: ffmpeg. Install that and run up again." It needs uv, ffmpeg, git, Apple's command line tools and Node 22.18.
+- 1: "Stenographer needs, and does not find: ffmpeg. Install that and run up again." It needs uv, ffmpeg and Node 22.18, and only to build also Apple's command line tools.
+- 1, each with nothing changed: "This release is not whole: Stenographer.app/Contents/MacOS/Stenographer is not the file it was made with. Fetch it again." / "Stenographer.app is not signed as oma.stenographer." / "This release came through a browser, and macOS would not start its app. Fetch it with curl, as the README says." / "Stenographer needs macOS 14.4 or later."
 - 1: "Stenographer is NOT updated: the new app does not run, the old one was started again." The window's page has to answer too; when another program has its port, `up` says so and the update stays.
 - 1: "Stenographer does NOT run, nothing is recorded: see /…/app.log, then run up again."
 
-**`check`** ends with 0 when all works, 1 when something is broken (FAIL), 3 when only the person's step is missing (YOU): A download that was cut off stands there as `FAIL  models: not all here: Whisper; run up, which finishes it`.
+**`check`** ends with 0 when all works, 1 when something is broken (FAIL), 3 when only the person's step is missing (YOU): A download that was cut off stands there as `FAIL  models: not all here: Whisper; run /…/program/stenographer up, which finishes it`.
 
 ```
 ok    command
@@ -321,7 +336,77 @@ FAIL  failed meetings: 1; see them in the window and try again
 ok    window page
 ```
 
+`up` leaves `up`, `check` and `off` in `program/current/`, so the unpacked release may be deleted.
+
+A Node that has moved stops none of the three: they take the one that `up` wrote down only while it can be run, else the one on the PATH. Without any, `check` says "FAIL  node: not found; install Node 22.18, then run stenographer up", and `off` ends with 1: "Stenographer is left as it is: without Node it cannot be found out whether it records. Install Node 22.18 and run off again."
+
 **`off`** removes only where the mark of `up` lies, and leaves the launchd job of another folder alone: "Stenographer is off. Kept: …/config, …/data (your meetings), …/cache (models and logs)." `off --all` deletes, stops and changes nothing: what was running keeps running, what was off stays off. It says what `off --all --yes` would delete for good (how many meetings, how many people's voice prints, the settings, the models and logs) and ends with 1. `off --all --yes` deletes these too. The areas' copies stay. Busy: 75.
+
+## A release `(not built yet)`
+
+`https://github.com/krzysztofdudek/Stenographer/releases/tag/v0.1.0` holds two files: `stenographer-0.1.0-macos-arm64.tar.gz` and the same name with `.sha256`. The archive is one folder with `Stenographer.app`, the command, the speech program, `up`, `check`, `off`, the plugin, the licences and `SHA256SUMS`. The models are not in it: `up` fetches them, as from a working copy.
+
+```
+v=0.1.0; at=https://github.com/krzysztofdudek/Stenographer/releases/download/v$v
+curl -fLO "$at/stenographer-$v-macos-arm64.tar.gz" -O "$at/stenographer-$v-macos-arm64.tar.gz.sha256" &&
+shasum -a 256 -c stenographer-$v-macos-arm64.tar.gz.sha256 &&
+tar -xzf stenographer-$v-macos-arm64.tar.gz && stenographer-$v/up
+```
+
+A program that pins a release keeps the tag and the SHA-256 itself. A published release is never changed; a mistake in it gets the next number.
+
+**What macOS does with it.** The app is signed by its identifier alone, with no certificate, and Apple has not checked it. macOS 27.2 refuses such an app in its own check (`spctl`: rejected). That check is asked about files with the mark of a download. `curl` sets none, so an app that came by the lines above starts, and asks for the microphone, the system audio and Accessibility as ever `(not tried yet)`. A browser sets the mark. macOS then says that Apple could not verify the app, and only System Settings → Privacy & Security → Open Anyway lets it start, with the password and within about an hour. `up` never takes the mark off: it stops with the sentence above. With a certificate this changes, and macOS asks for the permissions once more.
+
+The README and the text of the release say in one or two plain sentences, under "What macOS says the first time", what a person sees who opens the app for the first time without Apple's signature. They are written only after somebody has seen it, by both ways, on a Mac that never had Stenographer. Until then there stands `(not seen yet)`, and no release goes out.
+
+**How one is made.** On a Mac with Apple silicon, by one command in two halves, with a person in between:
+
+```
+$ ./release 0.1.0
+commit 1b5433c is on main, and its tests on Linux are green
+tests on macOS and the law: green
+up, check and off work from the archive in a made-up home
+draft    https://github.com/krzysztofdudek/Stenographer/releases   (only who may write there sees it)
+sha256   <64 signs>
+Install from this draft on a Mac: gh release download v0.1.0 -R krzysztofdudek/Stenographer
+Then: ./release 0.1.0 --publish <64 signs>
+
+$ ./release 0.1.0 --publish <64 signs>
+the draft holds that archive
+v0.1.0 is public, at commit 1b5433c
+```
+
+- The first half builds in a fresh clone of the commit, so nothing that lies around gets in, and lays the draft with its commit named. A draft of the same number is replaced, and it says so.
+- The second half builds nothing. It fetches the archive of the draft, compares it with the sum that was typed, writes the text, and makes that very draft public with its tag on that commit. The text is the part 0.1.0 of `CHANGELOG.md` and the README's "What macOS says the first time", from the newest `main`.
+- The first refuses, with 1 and the reason: files that are not committed; a commit that is not the newest of `main`; Linux tests that are red, missing or still running; a number that differs from `package.json` or from the top part of `CHANGELOG.md`; a number that is out already. The second: no draft; another sum; a commit that is no longer in `main`; "What macOS says the first time" is still `(not seen yet)`.
+- The compiler does not promise the same bytes twice, so a second build is another archive, and needs another trial.
+- **It does not show** launchd starting the app, macOS's questions or real sound. That is what the person between the halves sees.
+
+**`CHANGELOG.md`** says what differs between releases, for whoever updates. A release where new files alone are not enough has the part "### For the agent that updates" with Why, Do, Only when, Restarts and Check. Others do not have it. The skill `changelog` holds its form.
+
+## The plugin for agents `(not built yet)`
+
+One skill, [SKILL.md](../plugin/skills/stenographer/SKILL.md), which stands there already and reaches nobody until the files below are there. It says when to use it, where the texts lie, how to read them, what an agent may do by itself and what stays with the person.
+
+| Program | Reads | The person types |
+|---|---|---|
+| Claude Code | `.claude-plugin/marketplace.json`, `plugin/.claude-plugin/plugin.json` | `claude plugin marketplace add krzysztofdudek/Stenographer`, `claude plugin install stenographer@stenographer-marketplace` |
+| Codex | the same marketplace, `plugin/plugin.json` | `codex plugin marketplace add krzysztofdudek/Stenographer`, `codex plugin add stenographer@stenographer-marketplace` |
+| GitHub Copilot | as Codex | `copilot plugin marketplace add krzysztofdudek/Stenographer`, `copilot plugin install stenographer@stenographer-marketplace` |
+| Cursor | `.cursor-plugin/marketplace.json`, `plugin/plugin.json` | Customize → From GitHub Repository `(not tried yet)` |
+| Antigravity | `plugin/plugin.json` | `agy plugin install <the folder plugin of a release>` `(not tried yet)` |
+
+- **It starts nothing.** No hook, no server: so Codex asks for no trust, and no session gets slower. Where Stenographer does not stand it says nothing. Only the one line that each program lists of every skill stays, and that line says where it holds.
+- **What an agent reads goes to its model.** Stenographer itself still sends nothing (R2). The skill says so, has the agent open only what the question needs, and keeps the areas apart. The README says it beside the plugin.
+- A fault goes to the conversation that leads Stenographer, or to a public issue after the person's yes to its exact text.
+
+## Set up by a program `(not built yet)`
+
+- Everything lies in `~/.oma/stenographer/`, but for the launchd job, the shared caches of Hugging Face and `uv`, and the copies in the areas' folders. The release may be unpacked into `cache/` there. Not into `program/`: that belongs to `up`, which keeps the old version until the new one runs.
+- Run `up` of the release. 0: done. 75: a meeting is being recorded or written down and what runs was not touched, so say "waits" and run it again later. 1: its last line is the reason.
+- Then `stenographer check`: 0 when it works; else each `FAIL` line says what is broken, and each `YOU` line, one sentence, what only the person can do.
+- No password goes on a command line: the person signs in to Hugging Face by themselves.
+- `off` takes it away again. The settings and meetings stay.
 
 ## Settings
 
@@ -360,4 +445,4 @@ Only the live trial shows real sound and devices, macOS's own questions, Teams' 
 
 ## Later
 
-A ready app from a release; a plugin for agents; files of other programs; the change-over from an earlier program; other systems.
+A certificate for the app; files of other programs; the change-over from an earlier program; other systems.

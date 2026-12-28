@@ -147,7 +147,7 @@ export async function transcribe(context: Context, folder: string): Promise<Tran
   const recorded = await soundOf(context, folder, meeting);
   if (!Object.keys(recorded).length) return failed(context, folder, 'There is no recording left in the folder (recordings go once the transcript is done).');
   const missing = await context.speech.missing(Object.keys(recorded).some((track) => track !== 'mic') ? 'many' : 'one');
-  if (missing.length) return waits(context, folder, meeting, 'models', `the ${missing.join(' and the ')} ${missing.length > 1 ? 'are' : 'is'} missing, run up`);
+  if (missing.length) return waits(context, folder, meeting, 'models', `the ${missing.join(' and the ')} ${missing.length > 1 ? 'are' : 'is'} missing, run stenographer up`);
 
   Object.assign(meeting, { status: 'transcribing', waits: null, error: null, attempts: (meeting.attempts ?? 0) + 1 });
   const unsaved = await saveMeeting(context, folder, meeting);

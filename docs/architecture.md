@@ -24,7 +24,8 @@ Command **areas**: `voices` (prints, samples, answers, who an utterance is), `me
 | `adapter-of-time-and-chance` | `src/shared/adapters/{clock,ids}/` | alone asks time or chance | port |
 | `composition` | `src/app.ts` | `makeApp(ports)`; shipped and simulated | domain, port, use-case, screen-state, offers |
 | `door` | `src/doors/` | `words.ts`, `http.ts`; catches faults | composition, screen-state, page, door |
-| `program` | `src/main.ts` | hands real sides to the composition | composition, door, adapter, adapter-of-time-and-chance |
+| `program` | `src/main.ts` | hands real sides to the composition | composition, door, adapter, adapter-of-time-and-chance, package |
+| `package` | `package.json` | the version, which only the program reads here | – |
 | `app-rules` | `app/rules/` | what to record and show; pure | app-rules |
 | `app-port` | `app/ports/` | clock, sound, titles, permissions, files, commands, desk | app-rules, app-port |
 | `app-shell` | `app/shell/` | menu, window, icon | app-rules, app-port, app-shell |
@@ -34,7 +35,12 @@ Command **areas**: `voices` (prints, samples, answers, who an utterance is), `me
 | `speech-rules` | `speech/rules.py`, `phrases.json` | joins, picks readings, drops made-up sentences; pure | speech-rules |
 | `speech-models` | `speech/models.py` | Whisper, speaker split, prints | speech-rules |
 | `speech-program` | `speech/main.py`, `requirements.txt` | joins the two | speech-rules, speech-models |
-| `setup` | `up`, `check`, `off` | install, look, take away | program |
+| `setup` | `up`, `check`, `off` | install, look, take away | program, builder |
+| `builder` | `build` | makes the app from its source; apart, because `up` and `release` need the same app | – |
+| `release` | `release` | lays a draft of a release, and makes it public; never installed | builder, test-tool |
+| `workflow` | `.github/workflows/*.yml` | the tests on Linux; only reads | – |
+| `plugin-door` | `{.claude-plugin,.cursor-plugin}/marketplace.json`, `plugin/plugin.json`, `plugin/.claude-plugin/plugin.json` | where each agent program finds the plugin | – |
+| `agent-skill` | `plugin/skills/stenographer/SKILL.md` | the plugin's one skill | – |
 | `simulated-side` | `sim/ports/<area>/<port>.ts` | the made-up side of a port | domain, port, simulated-side, pace |
 | `simulated-mac` | `sim/app/` | made-up sides of `app-port` | app-rules, app-port, app-shell, simulated-mac |
 | `pace` | `sim/pace.ts` | durations; holds halfway | – |
@@ -70,6 +76,10 @@ Command **areas**: `voices` (prints, samples, answers, who an utterance is), `me
 - `tests-never-wait` (tests but driver): in JavaScript no timer, sleep, deadline or clock.
 - `tests-start-nothing` (behaviour-test): imports only the test runner and `node:assert`, reaches no machine.
 - `invented-only` (sim, tests): no home path, mailbox, telephone number, outside host: no real people. `sim` reads no environment.
+- `workflow-is-pinned` (workflow): each action by its whole commit, `contents: read` at the top, nothing that may write, no `pull_request_target`, no `${{ … }}` inside a command. A release goes out only when it says green.
+- `doors-agree` (plugin-door): the marketplace's name, one name and description, the version of `package.json`, no hook, server or other key. An agent program with an old door goes on with an old skill, and nobody notices.
+- `skill-keeps-its-words` (agent-skill): the head that all programs can read, at most 6,000 bytes, and "A fault of Stenographer itself" word for word.
+- `without-apples-tools` (setup): starts no `git`, `python3`, `swift` or other name that on a Mac without Apple's command line tools only opens a window, and `uv venv` only with `--managed-python`: without it `uv` 0.11.8 tried every `python3` of the PATH. `up` breaks this in seven places, which step 7a mends; until then `node test/run.mjs --all` is red on them.
 - `document-names-the-law` (law-document): every type and rule of the law stands here.
 
 Also run `tsc`. Root files have no type.
@@ -86,7 +96,7 @@ Under `~/.oma/stenographer/`; `STENOGRAPHER_HOME`, read by the two `program` typ
 - **`up`:** `program/`, `cache/models/`, `cache/python/<hash of requirements.txt>/` and the mark `.stenographer`, without which `off` removes nothing and `up` takes no folder that holds other things. Logs `cache/logs/`.
 - **Rights:** the folder and what the app writes are for the account alone (0700, 0600); `up` mends an older installation.
 
-**The signature** names only the app's identifier, so that a rebuilt app keeps the permissions. It follows that another program which signs itself with the same identifier may inherit them, until releases are signed with a certificate.
+**The signature** names only the app's identifier, so that a rebuilt app keeps the permissions, and a released one those of a built one. It follows that another program which signs itself with the same identifier may inherit them, until releases are signed with a certificate.
 
 **`voices.json`** keeps for each person one share for each meeting, `{meeting, voice, print}`; the print is their plain mean. A correction moves the share to the right name. A deleted meeting leaves its shares; one moved to an area that teaches nothing takes them away. Forgetting takes the person's shares and samples, their name from answers and guesses, and their voice's prints from each `data/voices/<meeting>.json`. The person's own stand under `me`.
 
@@ -191,6 +201,27 @@ The queue and the window:
 
 **The icon:** `app/drawing/Icon.svg` holds six drawings, each an `<svg id viewBox>` of its own inside the one `<svg>`: `app`, `idle`, `recording`, `transcribing`, `paused`, `failed`. The shell takes one out by its name and lets macOS draw it at any size: `NSImage` was seen to draw such a part, gradient and blur included. The five are templates: macOS takes their alpha and not their colour. `up` copies the file into the app and counts it among the sources that call for a new build; the new program writes the sizes 16 to 1024 of `app` (`--icon <folder>`), `iconutil` joins them for Finder and macOS's questions. When a name is missing or cannot be drawn, that step fails and nothing is swapped. Each drawing holds its own gradients and other `<defs>`: taken out alone it loses what stands beside it, and a shape turns black without a word. So `--icon` also fails on a `#name` that its drawing does not hold. The shell is handed the text of the file, as it is handed `defaults.json`.
 
+**Release, `build`, `up`** `(not built yet)`:
+
+- **The version** stands in `package.json` alone. `build` writes it into `Info.plist`, the plugin's files repeat it (`doors-agree`), and `version` prints it: `main.ts` reads the file and hands it to `words.ts`.
+- **`build <folder>`** makes `<folder>/Stenographer.app`, drawing, icon, plist and signature included, from the source beside it. 1 with the reason, and no app, when it cannot. It is what `up` does today, moved. `build --hash` prints the hash of the sources, `package.json` and `build` itself now among them; `build` also writes it into the app as `source.sha256`. `up` puts a new app in place only when that hash is another, and in a working copy builds only then.
+- **The archive** is one folder `stenographer-<version>/`: `Stenographer.app`, `src`, `speech`, `package.json`, `up`, `check`, `off`, `plugin`, `.claude-plugin`, `.cursor-plugin`, `LICENSE`, `THIRD-PARTY.md`, and `SHA256SUMS` over all other files, in the form of `shasum -a 256`. A file beside them that the list does not name is no fault: whoever unpacks it may leave a note there. The README and the changelog stay out, since they may still change between draft and release. The `tar` has sorted names, one time (that of the commit), no owner and no extended attributes.
+- **The ready app** is checked in this order: macOS, the mark `com.apple.quarantine`, `shasum -c`, `codesign --verify --strict -R '=identifier "oma.stenographer"'`. Then it takes the way of a built one: `other.app`, `busy`, the swap, back when it does not run.
+- **Without Apple's tools** `/usr/bin/git` and `/usr/bin/python3` only open a window. So the swap runs in the Python that `up` made, by `uv venv --managed-python` (seen: without that word `uv` 0.11.8 tries each `python3` of the PATH; the line that signs in to Hugging Face says `uvx --managed-python` for the same reason), and the code of the voice print model comes as the archive of its commit: `hubconf.py` and `redimnet2/`, held against one SHA-256 over their sorted content, since GitHub does not promise the bytes of such an archive. A clone from before with that content stays.
+- **A folder without the mark** is taken when no file but `.DS_Store` lies in it outside `cache/`.
+- **One Mac, one job.** The launchd label is the same for every folder, so `up` first reads the folder out of the plist. Another one, whose app is there or whose job is loaded, ends it with 1. `off` compares the same way already.
+- **`stenographer check` and `up`** are answered by the launcher that `up` writes, before Node, from `program/current/`. All other words go to `main.ts`; its help names both.
+- **`up` in `program/current/`** knows by its own place that it is the installed one. It takes no app and copies no program: there `next` and `other.app` are not made, and nothing is swapped. Python, models, settings, `node-path`, launcher and job go the usual way. When the app does not run or the job changed, `busy` is asked and the app started.
+- **The launcher and `node-path` belong to the swap:** written after `busy` has said yes, and put back with the old program. An older program has no `check` in it, so a launcher that came early would lead nowhere.
+
+**`release`** calls `build`, packs, and has `test/smoke/release.test.ts` try the archive, whose path it hands over in `STENOGRAPHER_RELEASE`. That test unpacks it into an empty folder and there runs a first installation, an update with its swap, `check` and `off`, with a made-up home, `launchctl`, `uv` and downloads, and with the real `shasum`, `codesign` and app; the app only draws its icons (`--icon`), which shows nothing. First on its PATH stand a `git`, `swift`, `python3`, `xcrun` and `xcode-select` that fail and write down who called; at the end none was called. A call by its full path passes them, and `without-apples-tools` sees that one. Without the variable the test makes a small archive of its own with a made-up app, so it runs on every Mac like the others.
+
+`release` asks GitHub with `gh`: the result of the workflow `check` for the commit; the draft, with `--target <commit>`, so that the tag cannot land on a newer `main`; and, for `--publish`, its files and its commit back.
+
+**`check.yml`,** on every pull request and on `main`, only reads: the types, `node test/run.mjs --all` with the law, `test:app`, on Linux, with Node 24, `ffmpeg` and `npm install --global lawcheck@0.2.0`.
+
+**The plugin** is the folder `plugin/`, so that an agent program copies the skill and not the whole repository. `plugin/plugin.json` has the form Agent Plugins 1.0.0, which Codex, Copilot, Cursor and Antigravity read. 1.1.0 adds only hooks, and Antigravity's command does not take it. Claude Code reads `plugin/.claude-plugin/plugin.json`.
+
 **The made-up app,** `trial.json`: `start` also takes `icon`, a path; `{"do":"asked","ask":…}` stands for a line of the page server and gives its answer, and the sheet where one opens; `{"do":"key","key":"ArrowLeft"}` presses a key in the page.
 
 **Speech:** `main.py track <pieces.json> <out.json> --one-speaker|--speakers` gives `{seconds, utterances [{start, end, speaker, lang, text, unclear}], voices {speaker: {model, seconds, embedding}}, turns}`; `clips <wavs.json> <out.json>` gives `{model, embeddings}`. 16 kHz mono WAV. Run by the Python that `up` made with `uv pip sync --require-hashes` from `requirements.txt`, which names every package with its hashes. Whisper is read at one fixed revision. The glossary stands last in the prompt, because Whisper cuts its beginning.
@@ -250,6 +281,21 @@ For the queue:
    - **e. The page,** one builder after b and c: `src/page`, `sim/window.ts`, the moves `key`, `edit` and `folder`, the world `week`. It needs d only for the button of the setup on a Mac. *Then:* by words alone, `week` goes to "Nothing worth asking" and one undo back; the marks `(not built yet)` of this step are gone.
    - Another drawing may land at any time after d: it is `Icon.svg` alone.
 5. **The made-up day,** for a person or an agent. *Then:* an agent goes from `new` to a named voice by words alone.
-6. **Live trial,** then README and release.
+6. **Live trial.**
+7. **The release and the plugin.** Each order names this document, the skills drawing-board and proving-ground, and the commit of the law. Side by side:
+   - **a. `build` and `up`:** `build`, `up`, `check`, `off`, `package.json` with its version, `version` and the help in `words.ts` and `main.ts`, the words "run up" in `Shell.swift`, `transcribe.ts`, `python.ts` and `check`, their tests and `test/messages/meeting.json`. *Then:* the law has no debt; the tests of `up` pass as strict as before, and new ones show:
+     - each refusal of a ready app; an installation and an update that call none of Apple's tools; a working copy that builds as it did, and anew after a change of `build`;
+     - another folder in the plist: 1, and `launchctl` was asked nothing that changes;
+     - a first installation with the release in `cache/` and a stray file beside it;
+     - 75 and a rollback leave launcher and `node-path` byte for byte; `check` works after both;
+     - `stenographer up` after the release was deleted: a missing model comes, the app is not started again; `check`, `up` and `off` with a `node-path` that is gone, and with no Node;
+     - **settings:** `config.json` and `glossary.txt` are byte for byte the same after `off` and `up`, an update, a rollback, a 75, `stenographer up`, and an `up` cut after each of its steps; a lone `glossary.txt` too; with meetings there and `config.json` gone, `up` makes none and `check` says it.
+   - After a, side by side:
+     - **b. The plugin's doors:** the four files of `plugin-door`. *Then:* the law passes, and Claude Code, Codex and Copilot install it from the folder into a made-up home and list the skill.
+     - **c. `check.yml`.** *Then:* it is green on `main`.
+   - After b and c, side by side:
+     - **d. `release`, `test/smoke/release.test.ts`** with its lines in `test/run.mjs`: how many programs it may start, and that Linux skips it. The owner agrees to both. *Then:* with a made-up `gh`, both halves pass and each refusal has a test; a sum that differs publishes nothing; nothing real was sent out.
+     - **e. The README:** the lines of "A release", the plugin, that a model reads what an agent reads, and "What macOS says the first time" with `(not seen yet)`. *Then:* the marks `(not built yet)` of this step are gone.
+   - **f. The first release.** `./release` lays the draft. On a Mac that never had Stenographer a person installs from exactly that, twice, with `off --all --yes` in between and the draft fetched anew: once as the download line does (`gh release download` in the place of `curl`, which cannot see a draft; neither sets the mark of a download), and once by a browser that is signed in to GitHub. They write down each question and warning of macOS word for word, and whether launchd starts the app. Then the sentences under "What macOS says the first time" are written from that, and "What macOS does with it" in the design is corrected; the owner agrees to them and to the changelog; `--publish` with the sum. *Then:* the lines of the README, typed on a Mac without Apple's tools, end with 0 and "Stenographer is running." stands in what they print.
 
 **What step 4 changes of step 3:** nothing while that runs. After it, `ears.test.ts` is written anew, and the calls of `ears.next` and `ears.answer` in `stop-changing`, `stop-importing`, `transcripts` and `test/smoke/page` take the new form, as strict as before. `week` keeps its people and gets more lines and drawn ones. `sim/recorder.ts` answers what is asked, `sim/window.ts` gets Ears, Settings and the app's state, `sim/checks.ts` two more checks.

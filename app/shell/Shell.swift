@@ -355,7 +355,7 @@ public final class Shell: NSObject, NSMenuDelegate {
     f.microphoneRefused = ports.permissions.microphone == .refused
     f.pausedUntil = recorder.paused(at: now) ? recorder.pausedUntil : nil
     let waiting = queue.waiting
-    if let first = waiting.first { f.waiting = (waiting.count, first.error ?? (first.waits == "models" ? "a model is missing, run up" : "the settings are wrong")) }
+    if let first = waiting.first { f.waiting = (waiting.count, first.error ?? (first.waits == "models" ? "a model is missing, run stenographer up" : "the settings are wrong")) }
     f.takenPort = page == "port taken" ? settings.port : nil
     f.error = error
     f.recordCalls = settings.recordCalls

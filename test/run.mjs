@@ -101,16 +101,10 @@ async function run() {
     'test/smoke/day.test.ts': 8,
     'test/smoke/page.test.ts': 7,
     'test/smoke/trial.test.ts': 4,
-    'test/smoke/up.test.ts': 20,
+    'test/smoke/up.test.ts': 55,
+    'test/smoke/version.test.ts': 2,
   };
-  // up and check install a Mac app; the regular run is on Linux.
-  const NEEDS_A_MAC = 'needs a Mac: the folders are swapped by macOS';
   const MAY_SKIP = {
-    'a first installation: the app runs, the settings are written, check tells what is missing': NEEDS_A_MAC,
-    'an update replaces the app and the program; off keeps the data, off --all takes it': NEEDS_A_MAC,
-    'a new app that does not start gives the old one back': NEEDS_A_MAC,
-    'a busy app is left alone, by up and by off': NEEDS_A_MAC,
-    'a drawing is part of the app; one the new app refuses changes nothing': NEEDS_A_MAC,
     'the made-up app follows the agreement, and nothing of it shows': 'the made-up app is a Mac program',
     'the app speaks with the command it starts, and outlives one that no longer listens': 'the real side of the app is a Mac program',
   };

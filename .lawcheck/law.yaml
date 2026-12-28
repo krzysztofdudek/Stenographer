@@ -1,6 +1,6 @@
 lawcheck: 0.1.0
 
-required: ["src/**", "sim/**", "app/**", "test/**", "speech/**"]
+required: ["src/**", "sim/**", "app/**", "test/**", "speech/**", "plugin/**", ".claude-plugin/**", ".cursor-plugin/**", ".github/**"]
 
 rules:
   nothing-from-outside:
@@ -33,6 +33,14 @@ rules:
     why: "A test of behaviour runs in one process, which keeps the suite fast. docs/architecture.md"
   invented-only:
     why: "A real person or address in a world or a test can leak or be written to. docs/architecture.md"
+  workflow-is-pinned:
+    why: "A workflow says whether a release may go out; an action that moved, or a stranger's text in a command, would judge it, or write here. docs/architecture.md"
+  doors-agree:
+    why: "Five agent programs load one plugin; a door that drifts brings an old skill, or starts something nobody agreed to. docs/architecture.md"
+  skill-keeps-its-words:
+    why: "A skill that breaks the form is silently not there, and the part about faults keeps a person's names out of a public report. docs/architecture.md"
+  without-apples-tools:
+    why: "R20: a release installs without Apple's command line tools, and there these names only open a window. docs/architecture.md"
   document-names-the-law:
     why: "What the document does not name nobody can read the reason for. docs/architecture.md"
 
@@ -91,7 +99,11 @@ types:
     about: "Hands the real sides to the composition."
     paths: ["src/main.ts"]
     rules: [time-and-chance-through-ports, app-does-not-know-the-simulator, nothing-leaves, no-packages]
-    may_use: [composition, door, adapter, adapter-of-time-and-chance]
+    may_use: [composition, door, adapter, adapter-of-time-and-chance, package]
+  package:
+    about: "Names the product, its version and the tools its developer needs."
+    paths: ["package.json"]
+    may_use: []
   app-rules:
     about: "When to record, cut, keep and drop, and what the menu shows. Pure."
     paths: ["app/rules/**"]
@@ -141,8 +153,32 @@ types:
     about: "Installs, looks and takes away."
     paths: ["up", "check", "off"]
     language: bash
+    rules: [app-does-not-know-the-simulator, no-packages, without-apples-tools]
+    may_use: [program, builder]
+  builder:
+    about: "Builds the app from its source, for up and for a release."
+    paths: ["build"]
+    language: bash
     rules: [app-does-not-know-the-simulator, no-packages]
-    may_use: [program]
+    may_use: []
+  release:
+    about: "Lays a draft of a release from a commit of main, and makes that draft public."
+    paths: ["release"]
+    language: bash
+    rules: [app-does-not-know-the-simulator, no-packages]
+    may_use: [builder, test-tool]
+  workflow:
+    about: "What GitHub's own computers run."
+    paths: [".github/workflows/*.yml"]
+    rules: [workflow-is-pinned]
+  plugin-door:
+    about: "What an agent program reads to find the plugin. Says nothing of its own and starts nothing."
+    paths: ["{.claude-plugin,.cursor-plugin}/marketplace.json", "plugin/plugin.json", "plugin/.claude-plugin/plugin.json"]
+    rules: [doors-agree]
+  agent-skill:
+    about: "What an agent reads when somebody asks about a meeting."
+    paths: ["plugin/skills/stenographer/SKILL.md"]
+    rules: [skill-keeps-its-words, invented-only]
   simulated-side:
     about: "The made-up side of a port."
     paths: ["sim/ports/**"]

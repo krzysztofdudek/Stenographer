@@ -51,7 +51,7 @@ export function pythonSpeech({ files, sound, models, hub, samples, work, command
     process.once('exit', end);
     let said = '';
     child.stderr.setEncoding('utf8').on('data', (part) => { said = (said + part).slice(-4000); });
-    child.once('error', (error) => resolve({ failed: `speech models: ${(error as NodeJS.ErrnoException).code === 'ENOENT' ? 'the Python of the speech program is not there; run up' : error.message}` }));
+    child.once('error', (error) => resolve({ failed: `speech models: ${(error as NodeJS.ErrnoException).code === 'ENOENT' ? 'the Python of the speech program is not there; run stenographer up' : error.message}` }));
     child.once('close', (code) => {
       process.off('exit', end);
       resolve(code === 0 ? 'ran' : { failed: `speech models: ${said.trim().split('\n').slice(-3).join(' ') || `ended with ${code}`}` });

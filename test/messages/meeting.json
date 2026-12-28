@@ -142,7 +142,7 @@
         ],
         "status": "recorded",
         "waits": "models",
-        "error": "the speaker model is missing, run up"
+        "error": "the speaker model is missing, run stenographer up"
       }
     },
     {

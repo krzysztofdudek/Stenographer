@@ -28,8 +28,8 @@ Muting yourself in a call does not mute this recording.
 ## What it needs
 
 - A Mac with Apple silicon and macOS 14.4 or later.
-- Node 22.18 or later, `uv`, `ffmpeg`, `git` and Apple's command line tools.
-- A Hugging Face account that accepted the terms of [pyannote/speaker-diarization-community-1](https://huggingface.co/pyannote/speaker-diarization-community-1). Sign in once with `uvx --from huggingface_hub hf auth login`.
+- Node 22.18 or later, `uv` and `ffmpeg`. To build from a working copy, as below, also Apple's command line tools.
+- A Hugging Face account that accepted the terms of [pyannote/speaker-diarization-community-1](https://huggingface.co/pyannote/speaker-diarization-community-1). Sign in once with `uvx --managed-python --from huggingface_hub hf auth login`.
 - Disk space: the Whisper model takes 4.2 GB, and the Python packages 1.5 GB.
 
 ## Install, check, remove

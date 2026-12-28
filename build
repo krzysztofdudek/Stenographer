@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Builds the menu bar app from the source beside it: `build <folder>` leaves <folder>/Stenographer.app, drawing, icon,
+# plist and signature included, or ends with 1 and leaves no app. `build --hash` prints what the sources add up to; the
+# app carries the same in Resources/source.sha256.
+set -euo pipefail
+[ "$(uname)" = Darwin ] || { echo "Stenographer runs on macOS for now." >&2; exit 2; }
+repo="$(cd "$(dirname "$0")" && pwd -P)"
+defaults="$repo/src/shared/domain/defaults.json"
+src_sha="$( { cat "$repo/Package.swift" "$repo/package.json" "$repo/build" "$defaults"; find "$repo/app" -name '*.swift' -o -name Icon.svg | LC_ALL=C sort | while IFS= read -r f; do cat "$f"; done; } | shasum -a 256 | cut -d' ' -f1)"
+[ "$*" != --hash ] || { echo "$src_sha"; exit 0; }
+[ $# = 1 ] || { echo "usage: build <folder> | build --hash" >&2; exit 2; }
+{ xcode-select -p >/dev/null 2>&1 && command -v swift >/dev/null; } || { echo "Stenographer needs, and does not find: Apple's command line tools (xcode-select --install). Install that and run up again." >&2; exit 1; }
+version="$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$repo/package.json")"
+
+build="$(mktemp -d)"
+trap 'rm -rf "$build"' EXIT
+app="$build/Stenographer.app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$1"
+swiftbuild() { swift build -c release --product Stenographer --package-path "$repo" --scratch-path "$build/scratch" "$@"; }
+swiftbuild >"$build/swift.log" 2>&1 || { cat "$build/swift.log" >&2; echo "Stenographer could not be built; nothing was changed." >&2; exit 1; }
+cp "$(swiftbuild --show-bin-path)/Stenographer" "$app/Contents/MacOS/Stenographer"
+cp "$defaults" "$app/Contents/Resources/defaults.json"
+cp "$repo/app/drawing/Icon.svg" "$app/Contents/Resources/Icon.svg"
+# The new app reads the drawing and says what it lacks, while nothing is swapped yet.
+if ! said="$("$app/Contents/MacOS/Stenographer" --icon "$build/Stenographer.iconset")"; then
+  echo "${said:-Icon.svg cannot be drawn}; nothing was changed." >&2; exit 1
+fi
+iconutil -c icns -o "$app/Contents/Resources/Stenographer.icns" "$build/Stenographer.iconset"
+cat > "$app/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>oma.stenographer</string>
+  <key>CFBundleName</key><string>Stenographer</string>
+  <key>CFBundleIconFile</key><string>Stenographer</string>
+  <key>CFBundleExecutable</key><string>Stenographer</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$version</string>
+  <key>CFBundleVersion</key><string>$version</string>
+  <key>LSMinimumSystemVersion</key><string>14.4</string>
+  <key>LSUIElement</key><true/>
+  <key>NSMicrophoneUsageDescription</key><string>Stenographer records your voice during a meeting, to write it down on this computer.</string>
+  <key>NSAudioCaptureUsageDescription</key><string>Stenographer records the sound of a call, to write it down on this computer.</string>
+</dict></plist>
+PLIST
+printf '%s\n' "$src_sha" > "$app/Contents/Resources/source.sha256"
+# The signature names only the identifier, so a rebuilt app is the same app to macOS and keeps the permissions.
+codesign --force --sign - --identifier oma.stenographer --requirements '=designated => identifier "oma.stenographer"' "$app" 2>"$build/sign.log" || { cat "$build/sign.log" >&2; exit 1; }
+rm -rf "$1/Stenographer.app"
+mv "$app" "$1/Stenographer.app"

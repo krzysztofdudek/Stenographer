@@ -24,7 +24,7 @@ test('a missing model or wrong settings leave a meeting waiting and cost no atte
   const made = await world(t);
   const folder = await made.record({ tracks: { app: [said('Bob', 1)] } });
   made.speech.lacks(['speaker model']);
-  assert.deepEqual(await made.app.meetings.transcribe(folder), { outcome: 'waits', why: 'the speaker model is missing, run up' });
+  assert.deepEqual(await made.app.meetings.transcribe(folder), { outcome: 'waits', why: 'the speaker model is missing, run stenographer up' });
   await made.files.write(`${made.root}/config/config.json`, '{');
   assert.deepEqual(await made.app.meetings.transcribe(folder), { outcome: 'waits', why: 'config.json cannot be read' });
   const meeting = await meetingAt(made, folder);

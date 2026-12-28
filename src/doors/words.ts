@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import type { App } from '../app.ts';
 import { httpDoor } from './http.ts';
 
-export type Io = { out(line: string): void; err(line: string): void; cwd: string; data: string };
+export type Io = { out(line: string): void; err(line: string): void; cwd: string; data: string; version: string };
 
 const HELP = `stenographer: meetings recorded and written down on this computer
 
@@ -22,7 +22,10 @@ const HELP = `stenographer: meetings recorded and written down on this computer
   person forget "<name>"               a person forgotten: the voice is a "Speaker N" again
   learn                                the voices of the people made again from the labelled samples
   tidy                                 finish what was cut off and remove recordings of transcribed meetings
-  busy                                 may the app be stopped or replaced now (exit 0: yes)`;
+  busy                                 may the app be stopped or replaced now (exit 0: yes)
+  check                                what works and what does not, a line for each thing
+  up                                   bring what is missing: a model, the command, the settings
+  version                              the version of Stenographer`;
 
 type Refused = { refused: string };
 const isRefused = (value: unknown): value is Refused => typeof value === 'object' && value !== null && 'refused' in value;
@@ -114,6 +117,10 @@ export async function words(app: App, argv: string[], io: Io): Promise<number | 
         return say(await app.people.learn(), (done) => `${done.people} people from ${done.samples} labelled samples; ${done.meetings} meetings named again`);
       case 'tidy':
         return say(await app.tidy(), (done) => `${done.removed} recordings removed`);
+      case 'version':
+        if (rest.length) return help();
+        io.out(io.version);
+        return 0;
       case 'busy': {
         const why = await app.meetings.busy();
         if (why) io.out(why);
