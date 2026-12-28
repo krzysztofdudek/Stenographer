@@ -49,7 +49,7 @@ Download it with `curl`, as above. A browser marks what it saves, and `up` then 
 
 ## What macOS says the first time
 
-(not seen yet)
+Installed with the lines above on macOS 27.0.1, Stenographer started without a warning from macOS. `up` refuses a copy that carries a browser's mark, and when such an app is opened by hand, macOS says "“Stenographer” Not Opened", because Apple could not verify that it is free of malware. To open it all the same, press Done, then choose Open Anyway in System Settings → Privacy & Security, [as Apple describes](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac); `up` still refuses that copy, so download it with `curl`. Nobody has yet seen what happens after Open Anyway, or which permissions macOS asks for after an installation from a release.
 
 ## Install from a working copy
 
