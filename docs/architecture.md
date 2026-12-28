@@ -32,7 +32,7 @@ Command **areas**: `voices` (prints, samples, answers, who an utterance is), `me
 | `drawing` | `app/drawing/` | `Icon.svg`, the only drawing of the app; apart, because no code changes with it | – |
 | `app-mac` | `app/mac/` | real sides; alone opens the microphone | app-rules, app-port, app-mac |
 | `app-program` | `app/program/` | hands the real sides to the shell; `--test-window`, `--test-commands`. `capture/` in it is a program of its own, `stenographer-capture`, which only a developer builds | app-shell, app-port, app-mac |
-| `speech-rules` | `speech/rules.py`, `phrases.json` | joins, picks readings, drops made-up sentences; pure | speech-rules |
+| `speech-rules` | `speech/rules.py`, `phrases.json` | joins, cuts where the language changes, picks readings, drops made-up sentences; pure | speech-rules |
 | `speech-models` | `speech/models.py` | Whisper, speaker split, prints | speech-rules |
 | `speech-program` | `speech/main.py`, `requirements.txt` | joins the two | speech-rules, speech-models |
 | `setup` | `up`, `check`, `off` | install, look, take away | program, builder |

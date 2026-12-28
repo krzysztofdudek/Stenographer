@@ -12,6 +12,7 @@ import numpy as np
 import rules
 
 RATE = 16000
+HEARD_AFTER = 2
 VOICE_MODEL = 'redimnet2-b6-vox2-lm'
 WHISPER = 'mlx-community/whisper-large-v3-mlx'
 WHISPER_REVISION = '49e6aa286ad60c14352c404340ded53710378a11'
@@ -121,6 +122,24 @@ def speech_many(samples):
     return segments
 
 
+def quiet(samples, start, end, most=4):
+    """The quietest places between two moments, 0.12 s apart: (moment, loudness in bels)."""
+    first = int(start * 50)
+    f = samples[first * 320:int(end * 50) * 320]
+    f = f[: len(f) // 320 * 320].reshape(-1, 320)
+    if len(f) < 3:
+        return []
+    loud = np.convolve(np.log10((f ** 2).mean(1) + 1e-7), np.ones(3) / 3, 'same')
+    out = []
+    for i in np.argsort(loud):
+        at = (first + int(i) + 0.5) / 50
+        if all(abs(at - other) >= 0.12 for other, _ in out):
+            out.append((at, float(loud[i])))
+        if len(out) == most:
+            break
+    return sorted(out)
+
+
 def probabilities(piece):
     """How probable every language is to Whisper, without reading the words."""
     import mlx.core as mx
@@ -132,10 +151,41 @@ def probabilities(piece):
     return probs
 
 
-def read(piece, language):
+def short_probabilities(pieces):
+    """The same for many short pieces. The encoder gets each with HEARD_AFTER seconds of silence and not with 30 s in all:
+    that takes an eighth of the time, and English with a strong Polish accent is heard as English more often. Polish with
+    English terms is heard as Polish a little less surely, so CLEAR is not for these."""
+    import mlx.core as mx
+    import mlx.nn as nn
+    from mlx_whisper.audio import N_SAMPLES, log_mel_spectrogram, pad_or_trim
+    from mlx_whisper.tokenizer import get_tokenizer
+    from mlx_whisper.transcribe import ModelHolder
+    model = ModelHolder.get_model(whisper_name(), mx.float16)
+    tokenizer = get_tokenizer(model.is_multilingual, num_languages=model.num_languages)
+    codes, tokens = tokenizer.all_language_codes, mx.array(list(tokenizer.all_language_tokens))
+    encoder = model.encoder
+    out = []
+    for i in range(0, len(pieces), 8):
+        some = pieces[i:i + 8]
+        frames = min(3000, 100 * (int(np.ceil(max(len(p) for p in some) / RATE)) + HEARD_AFTER))
+        mel = mx.stack([pad_or_trim(log_mel_spectrogram(p, n_mels=model.dims.n_mels, padding=N_SAMPLES), frames, axis=-2) for p in some])
+        # What the encoder does itself, which takes 30 s and nothing else.
+        x = nn.gelu(encoder.conv2(nn.gelu(encoder.conv1(mel.astype(mx.float16)))))
+        x = x + encoder._positional_embedding[:x.shape[1]]
+        for block in encoder.blocks:
+            x, _, _ = block(x)
+        logits = model.logits(mx.array([[tokenizer.sot]] * len(some)), encoder.ln_post(x))[:, 0]
+        for row in np.array(mx.softmax(logits[:, tokens].astype(mx.float32), axis=-1)):
+            out.append({code: float(p) for code, p in zip(codes, row)})
+    return out
+
+
+def read(piece, language, once=False):
+    """`once`: without Whisper's further tries at a reading it is unsure of, to compare and not to write down."""
     import mlx_whisper
+    tries = {'temperature': 0.0} if once else {}
     r = mlx_whisper.transcribe(piece, path_or_hf_repo=whisper_name(), language=language, condition_on_previous_text=False,
-                               word_timestamps=False, verbose=None, initial_prompt=os.environ.get('STENOGRAPHER_PROMPT') or None)
+                               word_timestamps=False, verbose=None, initial_prompt=os.environ.get('STENOGRAPHER_PROMPT') or None, **tries)
     return rules.reading(r.get('segments', []), r.get('language') or language)
 
 

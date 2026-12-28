@@ -1,3 +1,4 @@
+import math
 import re
 
 # Whisper reads 30 s windows: one utterance stays inside one.
@@ -29,6 +30,25 @@ AFAR_DB = 15.0
 # none of those stood unmarked.
 CLEAR = 0.99
 
+# A change of language inside one stretch of speech is looked for in windows of WINDOW seconds, LOOK apart, and half as far
+# apart in a stretch where one window is not in its language with PLAIN. CHANGE is what one change costs in log-probability.
+WINDOW = 2.0
+LOOK = 1.0
+PLAIN = 0.9
+CHANGE = 4.0
+# The change itself lies within AROUND seconds of where the windows turn, at one of the quiet places there; BESIDE is how much
+# of each side is heard to choose it.
+AROUND = 1.3
+BESIDE = (1.0, 2.0)
+# Shorter than this, a name or a term sounds like another language.
+PART_MIN = 2.0
+# As a whole it holds at least this share against the other language. A word of the neighbour at its edge lowers the share, so
+# the surer of two readings decides above it.
+PART_SHARE = 0.3
+# A cut part is clear at this probability among all languages. It is heard with little silence behind it, where right parts
+# made with `say` had 0.82 to 1, and 24 sentences in German, French, Italian and Czech 0.37 at most.
+CLEAR_PART = 0.9
+
 
 def one_turns(segments):
     """Segments of the speaker split, in order of time, to turns."""
@@ -39,6 +59,107 @@ def one_turns(segments):
         else:
             turns.append(dict(s))
     return turns
+
+
+def share(probabilities, one, other):
+    a, b = probabilities.get(one, 0), probabilities.get(other, 0)
+    return a / (a + b) if a else 0.0
+
+
+def windows(turn, step):
+    count = int((turn['end'] - turn['start'] - WINDOW) / step + 1e-6) + 1
+    return [(turn['start'] + i * step, turn['start'] + i * step + WINDOW) for i in range(count)]
+
+
+def path(shares):
+    """Which windows are in the first of two languages, by its share in each; every change has to be worth CHANGE."""
+    first = second = 0.0
+    came = []
+    for p in shares:
+        came.append((first >= second - CHANGE, second >= first - CHANGE))
+        first, second = max(first, second - CHANGE), max(second, first - CHANGE)
+        first, second = first + math.log(p + 1e-3), second + math.log(1 - p + 1e-3)
+    now = first >= second
+    out = []
+    for stays in reversed(came):
+        out.append(now)
+        now = now if stays[0 if now else 1] else not now
+    return out[::-1]
+
+
+def border(part, around, before, after, hear, quiet):
+    """The quiet place near `around` with the most of one language before it and of the other after it, or None."""
+    places = quiet(max(part['start'] + PART_MIN / 2, around - AROUND), min(part['end'] - PART_MIN / 2, around + AROUND))
+    if not places:
+        return None
+    left = hear([(max(part['start'], at - s), at) for at, _ in places for s in BESIDE])
+    right = hear([(at, min(part['end'], at + s)) for at, _ in places for s in BESIDE])
+
+    def worth(i):
+        sides = range(i * len(BESIDE), (i + 1) * len(BESIDE))
+        fits = sum(math.log(share(left[k], before, after) + 0.01) + math.log(share(right[k], after, before) + 0.01) for k in sides)
+        # The quieter the place (in bels), the likelier it is a pause and not the middle of a word.
+        return fits / len(BESIDE) - 2 * places[i][1]
+    return places[max(range(len(places)), key=worth)][0]
+
+
+def confirmed(parts, pair, hear, sure):
+    """Parts of one turn in two languages, without those that as a whole are not in theirs: neither by the sound nor by which
+    of two readings is surer. A name or a term is no change of language."""
+    def holds(c):
+        other = pair[1] if c['lang'] == pair[0] else pair[0]
+        span = c['start'], c['end']
+        return c['end'] - c['start'] >= PART_MIN and share(hear([span])[0], c['lang'], other) >= PART_SHARE and sure(c, c['lang']) >= sure(c, other)
+
+    while len(parts) > 1:
+        wrong = [c for c in parts if not holds(c)]
+        if not wrong:
+            return parts
+        c = min(wrong, key=lambda c: c['end'] - c['start'])
+        c['lang'] = pair[1] if c['lang'] == pair[0] else pair[0]
+        joined = []
+        for c in parts:
+            if joined and joined[-1]['lang'] == c['lang']:
+                joined[-1]['end'] = c['end']
+            else:
+                joined.append(c)
+        parts = joined
+    return parts
+
+
+def one_language_each(turns, hear, quiet, sure, allowed):
+    """The turns, cut where the language changes; the parts of a cut turn name theirs in `lang` and hold in
+    `heard` how probable every language is there. `hear(spans)` gives the probabilities of the languages in each (start, end),
+    `quiet(start, end)` the quietest places between two moments as (moment, loudness in bels), `sure(part, language)` how sure
+    a reading in a language is."""
+    long = [t for t in turns if t['end'] - t['start'] >= 2 * PART_MIN]
+    looked = [hear(windows(t, LOOK)) for t in long]
+    weight = {}
+    for p in (p for heard in looked for p in heard):
+        for lang in allowed or p:
+            weight[lang] = weight.get(lang, 0) + p.get(lang, 0)
+    # Only between the two languages most heard on the track: a third one is nearly always a name or an accent.
+    pair = sorted(weight, key=weight.get, reverse=True)[:2]
+    if len(pair) < 2:
+        return turns
+    cut = {}
+    for t, heard in zip(long, looked):
+        shares = [share(p, *pair) for p in heard]
+        if min(shares) >= PLAIN or max(shares) <= 1 - PLAIN:
+            continue
+        spans = windows(t, LOOK / 2)
+        firsts = path([share(p, *pair) for p in hear(spans)])
+        parts = [{**t, 'lang': pair[0] if firsts[0] else pair[1]}]
+        for a, b, was, now in zip(spans, spans[1:], firsts, firsts[1:]):
+            if was != now:
+                before, after = pair if was else pair[::-1]
+                at = border(parts[-1], (a[0] + b[1]) / 2, before, after, hear, quiet)
+                if at is not None:
+                    parts[-1:] = [{**parts[-1], 'end': at}, {**parts[-1], 'start': at, 'lang': after}]
+        parts = confirmed(parts, pair, hear, sure)
+        if len(parts) > 1:
+            cut[t['start'], t['speaker']] = [{**c, 'heard': hear([(c['start'], c['end'])])[0]} for c in parts]
+    return [c for t in turns for c in cut.get((t['start'], t['speaker']), [t])]
 
 
 def chunks(turns, language_of):
@@ -58,6 +179,7 @@ def chunks(turns, language_of):
             language = language_of(t)
             if language == heard:
                 last['end'] = max(last['end'], t['end'])
+                last.pop('heard', None)
                 continue
         out.append(dict(t))
         heard = language
@@ -101,9 +223,12 @@ def clearly_more(probabilities, one, other):
     return a > 0 and a / (a + b) >= CLEAR
 
 
-def choose(probabilities, main, allowed):
+def choose(probabilities, main, allowed, cut=None, clear=CLEAR):
     """The language an utterance is read in, and whether that alone makes it unclear. It is how sure Whisper is of the
-    language that decides: how sure it is of the words says nothing of a translation."""
+    language that decides: how sure it is of the words says nothing of a translation. `cut` is the language of a part that
+    was cut out where the language changes: that one is settled, and `clear` the probability it needs."""
+    if cut:
+        return cut, probabilities.get(cut, 0) < clear
     heard = best(probabilities, allowed)
     if heard != main and not clearly_more(probabilities, heard, main):
         return main, True
@@ -144,11 +269,11 @@ def near(parts, levels):
 
 def utterances(parts, heard, read, allowed, phrases):
     """`heard(part)` gives the probability of every language, `read(part, language)` a reading in one."""
-    probabilities = [heard(c) for c in parts]
-    main = main_language([(c['end'] - c['start'], best(p, allowed)) for c, p in zip(parts, probabilities)], allowed)
+    probabilities = [c.get('heard') or heard(c) for c in parts]
+    main = main_language([(c['end'] - c['start'], c.get('lang') or best(p, allowed)) for c, p in zip(parts, probabilities)], allowed)
     out = []
     for c, p in zip(parts, probabilities):
-        language, doubt = choose(p, main, allowed)
+        language, doubt = choose(p, main, allowed, c.get('lang'), CLEAR_PART if 'heard' in c else CLEAR)
         r = read(c, language)
         text = clean(r['text'], phrases)
         if not text:

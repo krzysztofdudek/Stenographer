@@ -33,7 +33,7 @@ def numbers(vector, places):
 def transcribe(samples, turns):
     allowed = [x.strip() for x in os.environ.get('STENOGRAPHER_LANGS', '').split(',') if x.strip()]
     piece = lambda c: models.cut(samples, c['start'], c['end'])
-    known = {}
+    known, short, compared = {}, {}, {}
 
     def heard(c):
         span = c['start'], c['end']
@@ -41,10 +41,28 @@ def transcribe(samples, turns):
             known[span] = models.probabilities(piece(c))
         return known[span]
 
-    parts = [c for c in rules.chunks(turns, lambda t: rules.best(heard(t), allowed)) if len(piece(c)) >= models.RATE * 0.3]
+    def hear(spans):
+        new = [span for span in dict.fromkeys(spans) if span not in short]
+        short.update(zip(new, models.short_probabilities([models.cut(samples, *span) for span in new])))
+        return [short[span] for span in spans]
+
+    def sure(c, language):
+        asked = c['start'], c['end'], language
+        if asked not in compared:
+            compared[asked] = models.read(piece(c), language, once=True)
+        said = compared[asked]['sure']
+        return float('-inf') if said is None else said
+
+    def read(c, language):
+        # A sure first reading is the one Whisper would give again.
+        first = compared.get((c['start'], c['end'], language))
+        return first if first and first['text'] and not rules.unclear(first) else models.read(piece(c), language)
+
+    turns = rules.one_language_each(turns, hear, lambda start, end: models.quiet(samples, start, end), sure, allowed)
+    parts = [c for c in rules.chunks(turns, lambda t: t.get('lang') or rules.best(heard(t), allowed)) if len(piece(c)) >= models.RATE * 0.3]
     # What is from afar is not read at all, so that Whisper does not make words out of it.
     parts = [parts[i] for i in rules.near(parts, [models.level(piece(c)) for c in parts])]
-    return rules.utterances(parts, heard, lambda c, language: models.read(piece(c), language), allowed, read_json(PHRASES))
+    return rules.utterances(parts, heard, read, allowed, read_json(PHRASES))
 
 
 def track(pieces, one_speaker):

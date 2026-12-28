@@ -124,8 +124,9 @@ stenographer list
 
 - It runs on macOS with Apple silicon only.
 - In a talk in one room, everything the microphone hears counts as you.
-- Whoever changes language without a pause may lose words. A strong accent can be taken for another language.
-- The rule that picks the language was measured on made-up speech only.
+- When you change language in the middle of speaking, each part is written in its own language. A part shorter than two seconds is missed, and without a pause a word at the change can get lost.
+- A strong accent can be taken for another language.
+- The rules for the language were measured on made-up speech only.
 - The title patterns know Teams in English.
 - Another program on your Mac can pretend to be Stenographer and may then use the microphone and other permissions you gave to Stenographer.
 

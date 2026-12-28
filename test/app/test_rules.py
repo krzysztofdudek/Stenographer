@@ -65,6 +65,68 @@ class Joining(unittest.TestCase):
         self.assertEqual(self.join([turn(0, 3), turn(3.2, 3.4), turn(6, 8)], {}), [(0, 3.4), (6, 8)])
 
 
+class ChangeInsideAStretch(unittest.TestCase):
+    """The made-up sound is a list of (end, language) from 0 on; a span is heard by how much of each language is in it."""
+
+    def cut(self, sound, turns, reads=None, quiet=None):
+        def hear(spans):
+            heard = []
+            for start, end in spans:
+                inside, since = {}, 0
+                for until, lang in sound:
+                    inside[lang] = inside.get(lang, 0) + max(0, min(end, until) - max(start, since))
+                    since = until
+                heard.append({lang: s / sum(inside.values()) for lang, s in inside.items()})
+            return heard
+
+        places = quiet or [(until, -6.0) for until, _ in sound[:-1]]
+        sure = lambda c, lang: (reads or {}).get(lang, -0.1 if hear([(c['start'], c['end'])])[0].get(lang, 0) > 0.5 else -0.5)
+        return rules.one_language_each(turns, hear, lambda a, b: [p for p in places if a <= p[0] <= b], sure, ALLOWED)
+
+    def parts(self, *given, **more):
+        return [(c['start'], c['end'], c.get('lang')) for c in self.cut(*given, **more)]
+
+    def test_a_turn_is_cut_where_the_language_changes(self):
+        self.assertEqual(self.parts([(5, 'en'), (12, 'pl')], [turn(0, 12)]), [(0, 5, 'en'), (5, 12, 'pl')])
+
+    def test_it_may_change_and_change_back(self):
+        self.assertEqual(self.parts([(5, 'pl'), (9, 'en'), (14, 'pl')], [turn(0, 14)]), [(0, 5, 'pl'), (5, 9, 'en'), (9, 14, 'pl')])
+
+    def test_the_place_that_parts_the_languages_wins_over_a_pause_inside_one(self):
+        self.assertEqual(self.parts([(5, 'en'), (12, 'pl')], [turn(0, 12)], quiet=[(4, -6.0), (5, -5.0), (6, -6.0)]), [(0, 5, 'en'), (5, 12, 'pl')])
+
+    def test_a_turn_in_one_language_stays_whole(self):
+        self.assertEqual(self.parts([(12, 'pl'), (30, 'en')], [turn(0, 12), turn(13, 30)]), [(0, 12, None), (13, 30, None)])
+
+    def test_a_name_is_no_change(self):
+        self.assertEqual(self.parts([(5, 'pl'), (6.4, 'en'), (12, 'pl')], [turn(0, 12)]), [(0, 12, None)])
+
+    def test_a_part_that_reads_surer_in_the_other_language_is_no_change(self):
+        self.assertEqual(self.parts([(5, 'pl'), (9, 'en'), (14, 'pl')], [turn(0, 14)], reads={'pl': -0.2, 'en': -0.4}), [(0, 14, None)])
+
+    def test_a_third_language_cuts_nothing(self):
+        self.assertEqual(self.parts([(20, 'pl'), (40, 'en'), (46, 'pl'), (50, 'es'), (56, 'pl')], [turn(0, 20), turn(20, 40), turn(40, 56)]),
+                         [(0, 20, None), (20, 40, None), (40, 56, None)])
+
+    def test_with_no_quiet_place_the_turn_stays_whole(self):
+        self.assertEqual(self.parts([(5, 'en'), (12, 'pl')], [turn(0, 12)], quiet=[(1, -6.0)]), [(0, 12, None)])
+
+    def test_two_speakers_at_one_moment_keep_their_own_turns(self):
+        self.assertEqual([(c['speaker'], c['start']) for c in self.cut([(5, 'en'), (12, 'pl')], [turn(0, 12), turn(0, 2, 1)])], [(0, 0), (0, 5), (1, 0)])
+
+    def test_the_parts_are_read_each_in_its_language(self):
+        turns = self.cut([(5, 'en'), (12, 'pl')], [turn(0, 12)])
+        chunks = rules.chunks(turns, lambda t: t['lang'])
+        out = rules.utterances(chunks, None, made_up({(0, 'en'): said('We ship on Friday.'), (5, 'pl'): said('Kto to zrobi?')}), ALLOWED, PHRASES)
+        self.assertEqual(texts(out), [('en', 'We ship on Friday.', False), ('pl', 'Kto to zrobi?', False)])
+
+    def test_a_part_whose_language_is_not_clear_is_read_in_it_and_marked(self):
+        part = {**turn(12, 16), 'lang': 'en', 'heard': {'en': 0.7, 'pl': 0.3}}
+        out = rules.utterances([turn(0, 10), part], hearing({0: {'pl': 0.999}}),
+                               made_up({(0, 'pl'): said('Zaczynamy.'), (12, 'en'): said('We ship on Friday.')}), ALLOWED, PHRASES)
+        self.assertEqual(texts(out)[1], ('en', 'We ship on Friday.', True))
+
+
 class Languages(unittest.TestCase):
     def after_polish(self, probabilities, lang, text, seconds=2):
         """A short utterance after a long Polish one, read only in `lang`."""
