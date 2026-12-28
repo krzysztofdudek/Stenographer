@@ -383,7 +383,7 @@ v0.1.0 is public, at commit 1b5433c
 ```
 
 - The first half builds in a fresh clone of the commit, so nothing that lies around gets in, and lays the draft with its commit named. A draft of the same number is replaced, and it says so.
-- The second half builds nothing. It fetches the archive of the draft, compares it with the sum that was typed, writes the text, and makes that very draft public with its tag on that commit. The text is the part 0.1.0 of `CHANGELOG.md` and the README's "What macOS says the first time", from the newest `main`.
+- The second half builds nothing. It fetches the archive of the draft, compares it with the sum that was typed, writes the text, and makes that very draft public with its tag on that commit. The text is the part 0.1.0 of `CHANGELOG.md` and the README's "What macOS says the first time", from the newest `main`; where the README says "with the lines above", that text says "with the download lines of the README".
 - The first refuses, with 1 and the reason: files that are not committed; a commit that is not the newest of `main`; Linux tests that are red, missing or still running; a number that differs from `package.json` or from the top part of `CHANGELOG.md`; a number that is out already. The second: no draft; another sum; a commit that is no longer in `main`; "What macOS says the first time" is still `(not seen yet)`.
 - The compiler does not promise the same bytes twice, so a second build is another archive, and needs another trial.
 - **It does not show** launchd starting the app, macOS's questions or real sound. That is what the person between the halves sees.

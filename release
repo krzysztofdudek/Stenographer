@@ -47,6 +47,8 @@ if [ -n "$publish" ]; then
   [ -n "$changes" ] || refuse "CHANGELOG.md has no part $version"
   says="$(git show "$main:README.md" | part "What macOS says the first time")"
   if [ -z "$says" ] || [[ $says == *"(not seen yet)"* ]]; then refuse "\"What macOS says the first time\" in README.md is still (not seen yet)"; fi
+  # The release page has no install lines of its own, so "above" would point at nothing there.
+  says="${says//with the lines above/with the download lines of the README}"
   printf '%s\n\n## What macOS says the first time\n%s\n' "$changes" "$says" > "$work/notes.md"
   echo "the draft holds that archive"
   gh release edit "$tag" -R "$slug" --draft=false --notes-file "$work/notes.md" >/dev/null
@@ -85,7 +87,7 @@ echo "tests on macOS and the law: green"
 umask 022
 pack="$work/pack/$name"
 mkdir -p "$pack"
-heavy "$work/clone/build" "$pack"
+(cd "$work/clone" && heavy "$work/clone/build" "$pack")
 git -C "$work/clone" archive "$commit" src speech package.json up check off plugin .claude-plugin .cursor-plugin LICENSE THIRD-PARTY.md | tar -xf - -C "$pack"
 (cd "$pack" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done > "$work/sums")
 mv "$work/sums" "$pack/SHA256SUMS"

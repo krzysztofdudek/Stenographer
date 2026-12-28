@@ -35,7 +35,7 @@ function entries(archive: Buffer) {
 }
 
 const CHANGES = '- You can install it from a ready app.';
-const SEEN = 'macOS asks three things.';
+const SEEN = 'Installed with the lines above, macOS asks three things.';
 const changelog = (top: string) => `# Changelog\n\n## ${top}\n\n${CHANGES}\n\n## 0.0.9\n\n- Older.\n`;
 const readme = (says: string) => `# Stenographer\n\n## What macOS says the first time\n\n${says}\n\n## Limits\n\nSome.\n`;
 const PACKED = ['src/main.ts', 'speech/main.py', 'package.json', 'up', 'check', 'off', 'plugin/plugin.json', '.claude-plugin/marketplace.json', '.cursor-plugin/marketplace.json', 'LICENSE', 'THIRD-PARTY.md'];
@@ -134,13 +134,13 @@ Then: ./release 0.1.0 --publish ${sum}
 
   // The same build packs into the same bytes, and takes the old draft's place.
   // Each test and build runs behind RELEASE_RUN, whose words are taken as a shell takes them.
-  put(join(stubs, 'turn'), `#!/bin/sh\necho "$2|$4 $5" >> "${f('turns')}"; shift 3; exec "$@"\n`, 0o755);
+  put(join(stubs, 'turn'), `#!/bin/sh\necho "$2|$4 $5 in $(basename "$PWD")" >> "${f('turns')}"; shift 3; exec "$@"\n`, 0o755);
   Object.assign(env, { RELEASE_RUN: 'turn --what "before a release" --' });
   const again = await release('0.1.0');
   assert.equal(again.status, 0, again.stderr);
   assert.match(again.stdout, /^the draft of v0\.1\.0 that was there is replaced$/m);
   assert.equal(sha(readFileSync(join(gh, 'archive'))), sum);
-  assert.match(readFileSync(f('turns'), 'utf8'), /^before a release\|node test\/run\.mjs\nbefore a release\|swift run\nbefore a release\|\S+\/clone\/build \S+\nbefore a release\|node test\/run\.mjs\n$/);
+  assert.match(readFileSync(f('turns'), 'utf8'), /^before a release\|node test\/run\.mjs in clone\nbefore a release\|swift run in clone\nbefore a release\|\S+\/clone\/build \S+ in clone\nbefore a release\|node test\/run\.mjs in clone\n$/);
 
   await refused(`the draft holds another archive, with the sum ${sum}; nothing was published`, '0.1.0', '--publish', '0'.repeat(64));
   const target = readFileSync(join(gh, 'target'), 'utf8');
@@ -154,7 +154,7 @@ Then: ./release 0.1.0 --publish ${sum}
   assert.equal(published.status, 0, published.stderr);
   assert.equal(published.stdout, `the draft holds that archive\nv0.1.0 is public, at commit ${short}\n`);
   assert.match(asked(), /^release edit v0\.1\.0 .*--draft=false/m);
-  assert.equal(readFileSync(join(gh, 'notes'), 'utf8'), `\n${CHANGES}\n\n## What macOS says the first time\n\n${SEEN}\n`);
+  assert.equal(readFileSync(join(gh, 'notes'), 'utf8'), `\n${CHANGES}\n\n## What macOS says the first time\n\nInstalled with the download lines of the README, macOS asks three things.\n`);
   await refused('v0.1.0 is out already; a mistake in it gets the next number');
 });
 
