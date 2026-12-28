@@ -133,10 +133,14 @@ Then: ./release 0.1.0 --publish ${sum}
   assert.deepEqual([...new Set(packed.map(({ uid, gid, owner, time }) => `${uid} ${gid} ${owner} ${time}`))], [`0 0  ${await shell('git show -s --format=%ct HEAD')}`]);
 
   // The same build packs into the same bytes, and takes the old draft's place.
+  // Each test and build runs behind RELEASE_RUN, whose words are taken as a shell takes them.
+  put(join(stubs, 'turn'), `#!/bin/sh\necho "$2|$4 $5" >> "${f('turns')}"; shift 3; exec "$@"\n`, 0o755);
+  Object.assign(env, { RELEASE_RUN: 'turn --what "before a release" --' });
   const again = await release('0.1.0');
   assert.equal(again.status, 0, again.stderr);
   assert.match(again.stdout, /^the draft of v0\.1\.0 that was there is replaced$/m);
   assert.equal(sha(readFileSync(join(gh, 'archive'))), sum);
+  assert.match(readFileSync(f('turns'), 'utf8'), /^before a release\|node test\/run\.mjs\nbefore a release\|swift run\nbefore a release\|\S+\/clone\/build \S+\nbefore a release\|node test\/run\.mjs\n$/);
 
   await refused(`the draft holds another archive, with the sum ${sum}; nothing was published`, '0.1.0', '--publish', '0'.repeat(64));
   const target = readFileSync(join(gh, 'target'), 'utf8');

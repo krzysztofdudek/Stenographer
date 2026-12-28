@@ -102,7 +102,7 @@ async function run() {
     'test/smoke/page.test.ts': 7,
     'test/smoke/release.test.ts': 29,
     'test/smoke/trial.test.ts': 4,
-    'test/smoke/up.test.ts': 55,
+    'test/smoke/up.test.ts': 56,
     'test/smoke/version.test.ts': 2,
   };
   const MAY_SKIP = {

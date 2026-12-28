@@ -3,6 +3,7 @@
 # lays it on GitHub as a draft, which only who may write there sees. A person installs from that draft. Then
 # `release <version> --publish <sha256>` builds nothing: it makes that very draft public, with its tag on that commit.
 # Ends with 1 and the reason when it refuses; a sum that differs publishes nothing.
+# RELEASE_RUN, when set, stands before each test and build: a command and its words, as typed in a shell.
 set -euo pipefail
 repo="$(cd "$(dirname "$0")" && pwd -P)"
 slug=krzysztofdudek/Stenographer
@@ -15,6 +16,7 @@ tag="v$version"
 name="stenographer-$version"
 file="$name-macos-arm64.tar.gz"
 refuse() { echo "release: $1" >&2; exit 1; }
+heavy() { if [ -n "${RELEASE_RUN:-}" ]; then eval "$RELEASE_RUN \"\$@\""; else "$@"; fi; }
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/stenographer-release.XXXXXX")"
 # bash 3.2 ends a script that died of an unset name with 0 once it has a trap, so the end of each half says it was reached.
@@ -75,7 +77,7 @@ echo "commit $short is on main, and its tests on Linux are green"
 # A fresh clone, so that nothing that lies around gets into the release.
 git clone -q --no-local --no-checkout "$repo" "$work/clone"
 git -C "$work/clone" checkout -q "$commit"
-if ! (cd "$work/clone" && node test/run.mjs --all && swift run -q app-test) > "$work/tests.log" 2>&1; then
+if ! (cd "$work/clone" && heavy node test/run.mjs --all && heavy swift run -q app-test) > "$work/tests.log" 2>&1; then
   tail -40 "$work/tests.log" >&2; refuse "the tests on macOS or the law are red"
 fi
 echo "tests on macOS and the law: green"
@@ -83,7 +85,7 @@ echo "tests on macOS and the law: green"
 umask 022
 pack="$work/pack/$name"
 mkdir -p "$pack"
-"$work/clone/build" "$pack"
+heavy "$work/clone/build" "$pack"
 git -C "$work/clone" archive "$commit" src speech package.json up check off plugin .claude-plugin .cursor-plugin LICENSE THIRD-PARTY.md | tar -xf - -C "$pack"
 (cd "$pack" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done > "$work/sums")
 mv "$work/sums" "$pack/SHA256SUMS"
@@ -95,7 +97,7 @@ find "$pack" -exec env TZ=UTC touch -h -t "$stamp" {} +
   COPYFILE_DISABLE=1 tar --format ustar --uid 0 --gid 0 --uname '' --gname '' --no-xattrs --no-mac-metadata -n -cf - -T "$work/list" | gzip -n > "$work/$file")
 (cd "$work" && shasum -a 256 "$file" > "$file.sha256")
 
-if ! (cd "$work/clone" && STENOGRAPHER_RELEASE="$work/$file" node test/run.mjs test/smoke/release.test.ts) > "$work/try.log" 2>&1; then
+if ! (cd "$work/clone" && STENOGRAPHER_RELEASE="$work/$file" heavy node test/run.mjs test/smoke/release.test.ts) > "$work/try.log" 2>&1; then
   tail -40 "$work/try.log" >&2; refuse "the archive does not work in a made-up home"
 fi
 echo "up, check and off work from the archive in a made-up home"

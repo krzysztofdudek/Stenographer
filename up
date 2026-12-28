@@ -35,8 +35,13 @@ xml() { printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'; }
 loaded() { launchctl print "$domain/$label" >/dev/null 2>&1; }
 
 # A Mac runs one Stenographer: the job has one name, whatever folder it starts from.
+# launchd knows the job that is loaded, whatever the plist of this home says, or whether it has one.
+running="$(launchctl print "$domain/$label" 2>/dev/null | sed -n 's/^[[:space:]]*program = //p' | head -1 || true)"
 theirs="$(sed -n 's|.*<key>ProgramArguments</key><array><string>\(.*\)</string></array>.*|\1|p' "$plist" 2>/dev/null | sed 's/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g' || true)"
-if [ -n "$theirs" ] && [ "$theirs" != "$exe" ] && ! [ "$theirs" -ef "$exe" ] && { [ -e "$theirs" ] || loaded; }; then
+other_one() { [ -n "$1" ] && [ "$1" != "$exe" ] && ! [ "$1" -ef "$exe" ]; }
+if other_one "$running"; then theirs="$running"
+elif ! { other_one "$theirs" && { [ -e "$theirs" ] || { [ -z "$running" ] && loaded; }; }; }; then theirs=""; fi
+if [ -n "$theirs" ]; then
   echo "Stenographer stands in ${theirs%/program/Stenographer.app/Contents/MacOS/Stenographer} already, and a Mac runs one. Take that one off first, or update it there; nothing was changed." >&2
   exit 1
 fi

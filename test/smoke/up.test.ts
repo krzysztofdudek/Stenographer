@@ -316,6 +316,10 @@ describe('up, check and off', { concurrency: true }, () => {
     rmSync(w.f('loaded'));
     put(exe, 'old');
     await refused();
+    // A home with no plist of its own, on a Mac whose launchd runs the other one.
+    rmSync(join(w.home, 'Library'), { recursive: true });
+    w.stub('launchctl', `[ "$1" != print ] || echo "	program = ${exe}"`);
+    await refused();
   });
 
   test('stenographer up needs no release: it brings a missing model and mends the command; a Node that moved stops nothing', async (t) => {
