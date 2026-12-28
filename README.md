@@ -34,7 +34,7 @@ Muting yourself in a call does not mute this recording.
 
 ## Install from a release
 
-No release is out yet. Once 0.1.0 is, these lines install it:
+These lines install release 0.1.0:
 
 ```
 v=0.1.0; at=https://github.com/krzysztofdudek/Stenographer/releases/download/v$v
