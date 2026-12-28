@@ -81,11 +81,11 @@ esac`);
   /** The command `up` left, with its words. */
   const command = (word: string, more: NodeJS.ProcessEnv = {}) => ran('bash', [join(program, 'stenographer'), word], { env: { ...env, ...more }, cwd: dir });
   /** A release as the archive holds it, made from the working copy, with a made-up app. */
-  const release = (version: string, at = f('release')) => {
+  const release = (version: string, at = f('release'), sources = `${version}\n`) => {
     rmSync(at, { recursive: true, force: true });
     for (const name of ['up', 'check', 'off', 'package.json', 'src', 'speech']) cpSync(join(repo, name), join(at, name), { recursive: true });
     put(join(at, 'Stenographer.app', 'Contents', 'MacOS', 'Stenographer'), version, 0o755);
-    put(join(at, 'Stenographer.app', 'Contents', 'Resources', 'source.sha256'), `${version}\n`);
+    put(join(at, 'Stenographer.app', 'Contents', 'Resources', 'source.sha256'), sources);
     put(join(at, 'SHA256SUMS'), filesOf(at).map((name) => `${sha(readFileSync(join(at, name)))}  ${name}\n`).join(''));
     return { at, up: () => ran('bash', [join(at, 'up')], { env, cwd: dir }) };
   };
@@ -285,6 +285,40 @@ describe('up, check and off', { concurrency: true }, () => {
     assert.equal(w.running(), 'new');
     assert.doesNotMatch(w.asked(), new RegExp(`^(swift|xcode-select|${APPLE.join('|')}) `, 'm'));
     assert.match(w.asked(), /^uv venv .*--managed-python/m);
+  });
+
+  /** A release made from the very sources the installed app was built from. */
+  const sameSources = (w: ReturnType<typeof world>, version: string) =>
+    w.release(version, w.f('release'), readFileSync(join(w.program, 'Stenographer.app', 'Contents', 'Resources', 'source.sha256'), 'utf8'));
+
+  test('a release puts its own app in place of one built from the same sources', async (t) => {
+    const w = world(t);
+    await w.installed('old');
+    const r = await sameSources(w, 'new').up();
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /^Stenographer is running\./m);
+    assert.equal(readFileSync(w.exe, 'utf8'), 'new');
+    assert.equal(w.running(), 'new');
+  });
+
+  test('a release whose files are the installed ones restarts nothing', async (t) => {
+    const w = world(t);
+    const release = w.release('old');
+    assert.equal((await release.up()).status, 0);
+    const before = w.asked().length;
+    assert.match((await release.up()).stdout, /up to date/);
+    assert.doesNotMatch(w.asked().slice(before), /launchctl (bootout|bootstrap|kickstart)/);
+  });
+
+  test('a working copy does not build over the app of a release with the same sources', async (t) => {
+    const w = world(t);
+    await w.installed('old');
+    assert.equal((await sameSources(w, 'new').up()).status, 0);
+    const before = w.asked().length;
+    const r = await w.run('up');
+    assert.match(r.stdout, /up to date/, r.stderr);
+    assert.doesNotMatch(w.asked().slice(before), /swift build|launchctl (bootout|bootstrap|kickstart)/);
+    assert.equal(readFileSync(w.exe, 'utf8'), 'new');
   });
 
   test('a working copy builds its app again after a change of build', async (t) => {

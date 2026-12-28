@@ -102,13 +102,13 @@ if [ -z "$installed" ]; then
   cp -R "$repo/src" "$repo/speech" "$repo/package.json" "$repo/up" "$repo/check" "$repo/off" "$next/"
   find "$next" -name __pycache__ -prune -exec rm -rf {} +
 
-  # The app, taken only when what goes into it changed.
-  if [ -n "$ready" ]; then src_sha="$(cat "$ready/Contents/Resources/source.sha256")"; else src_sha="$("$repo/build" --hash)"; fi
-  if [ "$(cat "$app/Contents/Resources/source.sha256" 2>/dev/null || true)" != "$src_sha" ]; then
-    if [ -z "$ready" ]; then "$repo/build" "$work"; ready="$work/Stenographer.app"; fi
-    rm -rf "$other"; cp -R "$ready" "$other"
-    built=1
+  # A release's app, checked above, has to lie there file for file: another build of the same sources has other files.
+  # A working copy builds only when what goes into the app changed.
+  if [ -n "$ready" ]; then diff -rq -x .DS_Store "$ready" "$app" >/dev/null 2>&1 || built=1
+  elif [ "$(cat "$app/Contents/Resources/source.sha256" 2>/dev/null || true)" != "$("$repo/build" --hash)" ]; then
+    "$repo/build" "$work"; ready="$work/Stenographer.app"; built=1
   fi
+  [ -z "$built" ] || { rm -rf "$other"; cp -R "$ready" "$other"; }
 fi
 
 # The Python of the speech program, one for each list of requirements, so the old program keeps its own until the swap.

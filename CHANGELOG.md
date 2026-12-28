@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `up` from a release no longer keeps an app you built yourself from the same source and calls it up to date. It now puts in the release's app.
+
 ## 0.1.0 (2026-12-28)
 
 First release. It is an early version: one recording started by hand has worked with real sound. Not tried yet: a Teams call that starts recording by itself, the titles of real Teams windows, a change of audio device or sleep during a meeting, and an area's folder with real meetings.
