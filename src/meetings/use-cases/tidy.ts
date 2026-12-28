@@ -66,6 +66,21 @@ async function takeArea(context: Context, settings: Settings, folder: string) {
   });
 }
 
+/**
+ * A transcript from before a line said which meeting it is of. Only that is added: no name is worked out anew, so nothing
+ * counts as a change of one, and the last answer can still be taken back.
+ */
+async function sayMeeting(context: Context, folder: string) {
+  return locked(context, 'person', async () => {
+    const meeting = await meetingAt(context, folder);
+    if (isRefusal(meeting) || meeting.status !== 'done' || !meeting.id) return null;
+    const said = await context.store.utterances(folder);
+    if (said.every((one) => one.meeting === meeting.id)) return null;
+    const next = said.map(({ meeting: _, ...one }) => ({ meeting: meeting.id, ...one }));
+    return (await context.store.saveLines(folder, next)) === 'disk-full' ? diskFull() : null;
+  });
+}
+
 /** What a crash left: sound of finished meetings, folders of silent ones, names and copies that no longer follow. */
 export async function tidy(context: Context) {
   await context.speech.sweep();
@@ -89,6 +104,10 @@ export async function tidy(context: Context) {
   }
   const renamed = await relabelAll(context);
   if (isRefusal(renamed)) return renamed;
+  for (const { folder, meeting } of await meetingsNow(context)) {
+    const said = meeting.status === 'done' ? await sayMeeting(context, folder) : null;
+    if (said) return said;
+  }
   const taken = await locked(context, 'person', async () => void (await context.copies.takeLeft()));
   if (isRefusal(taken)) return taken;
   for (const { folder, meeting } of await meetingsNow(context)) {

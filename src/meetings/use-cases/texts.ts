@@ -42,7 +42,7 @@ export async function namingOf({ voices }: Context, settings: Settings, meeting:
 /** The texts from utterances that already carry their voices, and who speaks in the meeting. */
 export async function writeText(context: Context, settings: Settings, folder: string, meeting: Meeting, said: Omit<Utterance, 'i' | 'at' | 'speaker' | 'author'>[]) {
   const naming = await namingOf(context, settings, meeting);
-  const utterances = utterancesOf(meeting.started, speakersOfEach(said, naming));
+  const utterances = utterancesOf(meeting, speakersOfEach(said, naming));
   meeting.speakers = speakersOf(utterances, namesOf(said, naming));
   const saved = await context.store.saveText(folder, markdown(meeting, context.clock.local(meeting.started), utterances, settings.you), utterances);
   return saved === 'saved' ? utterances : saved;

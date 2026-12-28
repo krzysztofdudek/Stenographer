@@ -21,6 +21,8 @@ export type MeetingStore = {
   /** Another text whenever meeting.json or Transcript.jsonl has changed. */
   version(folder: string): Promise<string>;
   saveText(folder: string, markdown: string, utterances: Utterance[]): Promise<'saved' | 'gone' | 'disk-full'>;
+  /** Transcript.jsonl alone, for a change that the text for reading does not show. */
+  saveLines(folder: string, utterances: Utterance[]): Promise<'saved' | 'gone' | 'disk-full'>;
   /** The names of the recording files that are still there. */
   recordings(folder: string): Promise<string[]>;
   removeRecording(folder: string, file: string): Promise<void>;

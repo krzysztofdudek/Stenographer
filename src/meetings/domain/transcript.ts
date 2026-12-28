@@ -44,10 +44,10 @@ export function merge(tracks: Partial<Record<Utterance['track'], Raw[]>>): Merge
   return all.sort((a, b) => a.start - b.start || (a.track === 'mic' ? -1 : 1));
 }
 
-export function utterancesOf(started: string, said: (Omit<Utterance, 'i' | 'at'> & { speaker: string })[]): Utterance[] {
+export function utterancesOf({ id, started }: Meeting, said: (Omit<Utterance, 'i' | 'at'> & { speaker: string })[]): Utterance[] {
   const from = Date.parse(started);
   return said.map((one, i) => ({
-    i, start: one.start, end: one.end, at: new Date(from + one.start * 1000).toISOString(), speaker: one.speaker, author: one.author,
+    ...(id ? { meeting: id } : {}), i, start: one.start, end: one.end, at: new Date(from + one.start * 1000).toISOString(), speaker: one.speaker, author: one.author,
     track: one.track, voice: one.voice, lang: one.lang ?? null, text: one.text, ...(one.unclear ? { unclear: true } : {}),
   }));
 }

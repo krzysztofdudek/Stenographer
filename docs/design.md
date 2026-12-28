@@ -124,9 +124,11 @@ The higher row wins. All states of the icon, and the app's own icon, are drawn i
 _Recorded and transcribed on this computer by Stenographer: Whisper large-v3, speakers told apart by voice; what "Alice" says comes from that microphone._
 ```
 
-`Transcript.jsonl` holds one utterance a line: `i, start, end, at, speaker, author (me, person, unknown), track, voice, lang, text, unclear`.
+`Transcript.jsonl` holds one utterance a line: `meeting, i, start, end, at, speaker, author (me, person, unknown), track, voice, lang, text, unclear`. `meeting` is the meeting's id, which stays the same through every correction, new name and move. The meeting started at `at` minus `start` of any line, in UTC. A transcript from before the field gets it with its next writing, and `tidy` writes it into the others, with their copies; that changes no name, and the last answer can still be taken back.
 
 **The copy.** Both files go to `<area's folder>/<meeting's name>/` and follow every correction. A folder chosen later gets the older meetings too. Moving or deleting takes our two files, and their folder only when it is empty. A copy that the person changed is theirs: it is not written over and not deleted, and the meeting shows "Your changed copy in … is left as it is." While an area's folder is not there it is not made again; deleting, moving and forgetting go on, say which copy still stands, and `tidy` takes it away when the folder is back. A second meeting of the same name gets " (2)". When a copy fails, the meeting says why, and it is tried again every six hours.
+
+A program that reads an area's folder can rely on this: every line says which meeting it is of; a file there is whole, never half written; and when a meeting is deleted, moved or renamed, our two files leave its old folder, which goes too when nothing else is in it, except for a copy the person changed and while the area's folder is away. Until the old folder is cleared, two folders may hold the same meeting.
 
 **Notifications:** "Ready: Sprint review", "Something went wrong with a transcription", "Nobody spoke at 14:00: the recording is deleted".
 

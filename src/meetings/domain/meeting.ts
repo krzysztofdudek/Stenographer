@@ -32,6 +32,8 @@ export type Meeting = {
 export type DrawnLine = { line: string; order: number };
 
 export type Utterance = {
+  /** The meeting's id. A transcript written before the field has none until its next writing. */
+  meeting?: string;
   i: number;
   start: number;
   end: number;

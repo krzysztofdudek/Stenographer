@@ -14,6 +14,7 @@ export function fileMeetingStore({ files, root }: { files: Files; root: string }
   const folders = async (of: string) => (await files.list(of)).filter(({ kind, name }) => kind === 'folder' && !name.startsWith('.')).map(({ name }) => `${of}/${name}`).sort();
   const json = (meeting: Meeting) => `${JSON.stringify(meeting, null, 2)}\n`;
   const there = async (folder: string) => (await files.info(folder))?.kind === 'folder';
+  const lines = (utterances: Utterance[]) => utterances.map((one) => `${JSON.stringify(one)}\n`).join('');
 
   async function read(folder: string): Promise<Meeting | Damaged | 'gone'> {
     const text = await textOf(`${folder}/meeting.json`);
@@ -83,12 +84,15 @@ export function fileMeetingStore({ files, root }: { files: Files; root: string }
     },
     async saveText(folder, markdown, utterances) {
       if (!(await there(folder))) return 'gone';
-      const lines = utterances.map((one) => `${JSON.stringify(one)}\n`).join('');
       // The names are read from the .jsonl, so it is written last: a stop between leaves a difference to be found.
-      for (const [name, content] of [['Transcript.md', markdown], ['Transcript.jsonl', lines]] as const) {
+      for (const [name, content] of [['Transcript.md', markdown], ['Transcript.jsonl', lines(utterances)]] as const) {
         if ((await files.write(`${folder}/${name}`, content)) === 'disk-full') return 'disk-full';
       }
       return 'saved';
+    },
+    async saveLines(folder, utterances) {
+      if (!(await there(folder))) return 'gone';
+      return (await files.write(`${folder}/Transcript.jsonl`, lines(utterances))) === 'written' ? 'saved' : 'disk-full';
     },
     recordings: async (folder) => (await files.list(folder)).filter(({ kind, name }) => kind === 'file' && !name.startsWith('.') && !OURS.includes(name)).map(({ name }) => name),
     removeRecording: (folder, file) => files.remove(`${folder}/${nameOf(file)}`),
