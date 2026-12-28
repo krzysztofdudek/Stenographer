@@ -52,7 +52,7 @@ export function simulatedWindow({ app, clock }: World) {
   async function rail({ lines, controls }: Shown) {
     const s = await app.screens.status() as { running: boolean; asks: boolean; setupDone?: boolean; recording?: string | null; byHand?: boolean; since?: string; microphone?: string; transcribing?: string | null; queued?: string[]; paused?: boolean; pausedUntil?: string };
     const button = (name: string, press: () => unknown) => (s.asks ? controls.push({ name, press }) : lines.push(NOT_THE_APPS));
-    if (!s.running) lines.push('The app does not run: nothing is recorded. Run up.');
+    if (!s.running) lines.push('The app does not run: nothing is recorded. Run stenographer up.');
     else if (s.setupDone === false) {
       lines.push('Not set up yet: nothing is recorded.');
       button('Finish setting up…', () => ask('setup', ''));

@@ -207,7 +207,7 @@ defaults="$repo/src/shared/domain/defaults.json"
 # new defaults still arrive. One that was lost after the setup or a meeting stays lost: the app and check say it.
 if [ ! -f "$config/config.json" ] && [ ! -f "$base/data/setup-done" ] && [ -z "$(ls "$base"/data/meetings/*/*/meeting.json 2>/dev/null)" ]; then
   # The computer's own language first, when it is one of those Stenographer starts with.
-  own="$(defaults read -g AppleLanguages 2>/dev/null | sed -n 's/^[ ("]*\([a-z][a-z]\).*/\1/p' | head -1)"
+  own="$(defaults read -g AppleLanguages 2>/dev/null | sed -n 's/^[ ("]*\([a-z][a-z]\).*/\1/p' | head -1 || true)"
   "$node" -e 'const d = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")), own = process.argv[2]; const first = d.languages.indexOf(own) > 0 ? { languages: [own, ...d.languages.filter((l) => l !== own)] } : {}; console.log(JSON.stringify({ you: d.you, ...first, areas: d.areas }, null, 2))' "$defaults" "$own" > "$config/config.json.new"
   mv "$config/config.json.new" "$config/config.json"
   echo "settings: $config/config.json"

@@ -100,11 +100,14 @@ async function run() {
     'test/smoke/commands.test.ts': 3,
     'test/smoke/day.test.ts': 8,
     'test/smoke/page.test.ts': 7,
+    'test/smoke/release.test.ts': 29,
     'test/smoke/trial.test.ts': 4,
     'test/smoke/up.test.ts': 55,
     'test/smoke/version.test.ts': 2,
   };
   const MAY_SKIP = {
+    'release lays a draft, refuses what it must, and publishes only the archive with the typed sum': 'a release is made on a Mac',
+    'a release installs, updates, is looked at and taken away, and calls none of Apple\'s tools': 'a release is made and installed on a Mac',
     'the made-up app follows the agreement, and nothing of it shows': 'the made-up app is a Mac program',
     'the app speaks with the command it starts, and outlives one that no longer listens': 'the real side of the app is a Mac program',
   };

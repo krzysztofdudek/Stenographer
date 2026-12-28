@@ -28,11 +28,30 @@ Muting yourself in a call does not mute this recording.
 ## What it needs
 
 - A Mac with Apple silicon and macOS 14.4 or later.
-- Node 22.18 or later, `uv` and `ffmpeg`. To build from a working copy, as below, also Apple's command line tools.
+- Node 22.18 or later, `uv` and `ffmpeg`. A release needs none of Apple's developer tools. To build from a working copy you also need Apple's command line tools.
 - A Hugging Face account that accepted the terms of [pyannote/speaker-diarization-community-1](https://huggingface.co/pyannote/speaker-diarization-community-1). Sign in once with `uvx --managed-python --from huggingface_hub hf auth login`.
 - Disk space: the Whisper model takes 4.2 GB, and the Python packages 1.5 GB.
 
-## Install, check, remove
+## Install from a release
+
+No release is out yet. Once 0.1.0 is, these lines install it:
+
+```
+v=0.1.0; at=https://github.com/krzysztofdudek/Stenographer/releases/download/v$v
+curl -fLO "$at/stenographer-$v-macos-arm64.tar.gz" -O "$at/stenographer-$v-macos-arm64.tar.gz.sha256" &&
+shasum -a 256 -c stenographer-$v-macos-arm64.tar.gz.sha256 &&
+tar -xzf stenographer-$v-macos-arm64.tar.gz && stenographer-$v/up
+```
+
+The models are not in the archive. `up` downloads them. After it you may delete the unpacked folder. `stenographer check` says what works, and `stenographer up` brings what is missing. To update, run the `up` of a newer release.
+
+Download it with `curl`, as above. A browser marks what it saves, and `up` then stops without changing anything.
+
+## What macOS says the first time
+
+(not seen yet)
+
+## Install from a working copy
 
 ```
 ./up       build it, fetch the models, start it
@@ -42,6 +61,18 @@ Muting yourself in a call does not mute this recording.
 ```
 
 Run `./up` again to update. It waits for you while a meeting is being recorded: it stops and tells you to run it later.
+
+## A plugin for your agent
+
+The plugin lets your agent find what was said in a meeting. It holds one skill. It starts no program and no server. **What your agent reads goes to its model**, so a meeting you ask about leaves your Mac that way.
+
+| Agent program | What you do |
+|---|---|
+| Claude Code | `claude plugin marketplace add krzysztofdudek/Stenographer`, then `claude plugin install stenographer@stenographer-marketplace` |
+| Codex | `codex plugin marketplace add krzysztofdudek/Stenographer`, then `codex plugin add stenographer@stenographer-marketplace` |
+| GitHub Copilot | `copilot plugin marketplace add krzysztofdudek/Stenographer`, then `copilot plugin install stenographer@stenographer-marketplace` |
+| Cursor | Customize → From GitHub Repository. Not tried yet. |
+| Antigravity | `agy plugin install <the folder plugin of a release>`. Not tried yet. |
 
 ## The first start
 
@@ -82,7 +113,7 @@ To delete one meeting, use **Delete…** in the window. To delete a person's voi
 
 ## Command line
 
-`~/.oma/stenographer/program/stenographer` imports an older recording. It also names, moves and deletes meetings. `./up` prints how to put it on your PATH.
+`~/.oma/stenographer/program/stenographer` imports an older recording. It also names, moves and deletes meetings. `up` prints how to put it on your PATH.
 
 ```
 stenographer import talk.m4a --area Work --title "Planning"

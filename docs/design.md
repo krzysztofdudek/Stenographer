@@ -254,7 +254,7 @@ On the left, under the app's state:
 | records by hand | Recording by hand since 14:00 [Stop] |
 | records a call | Recording since 14:00, until the call ends. "Do not record this meeting" is in the menu |
 | the microphone is refused | The microphone is not allowed: System Settings → Privacy & Security |
-| does not run | The app does not run: nothing is recorded. Run up. No button |
+| does not run | The app does not run: nothing is recorded. Run stenographer up. No button |
 | runs, but this page was opened with `ui` | Its state, and "Record from the menu or the app's window." No button |
 
 What the app cannot do it says, and the page shows it: "already recording", "not set up yet: nothing is recorded", "the sheet is open". When it gives no answer in five seconds: "The app does not answer. Its state shows whether it did it." Without the app all else in the window works: reading, answers, undo and settings.
@@ -342,7 +342,7 @@ A Node that has moved stops none of the three: they take the one that `up` wrote
 
 **`off`** removes only where the mark of `up` lies, and leaves the launchd job of another folder alone: "Stenographer is off. Kept: …/config, …/data (your meetings), …/cache (models and logs)." `off --all` deletes, stops and changes nothing: what was running keeps running, what was off stays off. It says what `off --all --yes` would delete for good (how many meetings, how many people's voice prints, the settings, the models and logs) and ends with 1. `off --all --yes` deletes these too. The areas' copies stay. Busy: 75.
 
-## A release `(not built yet)`
+## A release
 
 `https://github.com/krzysztofdudek/Stenographer/releases/tag/v0.1.0` holds two files: `stenographer-0.1.0-macos-arm64.tar.gz` and the same name with `.sha256`. The archive is one folder with `Stenographer.app`, the command, the speech program, `up`, `check`, `off`, the plugin, the licences and `SHA256SUMS`. The models are not in it: `up` fetches them, as from a working copy.
 
@@ -384,7 +384,7 @@ v0.1.0 is public, at commit 1b5433c
 
 **`CHANGELOG.md`** says what differs between releases, for whoever updates. A release where new files alone are not enough has the part "### For the agent that updates" with Why, Do, Only when, Restarts and Check. Others do not have it. The skill `changelog` holds its form.
 
-## The plugin for agents `(not built yet)`
+## The plugin for agents
 
 One skill, [SKILL.md](../plugin/skills/stenographer/SKILL.md), which stands there already and reaches nobody until the files below are there. It says when to use it, where the texts lie, how to read them, what an agent may do by itself and what stays with the person.
 
@@ -400,7 +400,7 @@ One skill, [SKILL.md](../plugin/skills/stenographer/SKILL.md), which stands ther
 - **What an agent reads goes to its model.** Stenographer itself still sends nothing (R2). The skill says so, has the agent open only what the question needs, and keeps the areas apart. The README says it beside the plugin.
 - A fault goes to the conversation that leads Stenographer, or to a public issue after the person's yes to its exact text.
 
-## Set up by a program `(not built yet)`
+## Set up by a program
 
 - Everything lies in `~/.oma/stenographer/`, but for the launchd job, the shared caches of Hugging Face and `uv`, and the copies in the areas' folders. The release may be unpacked into `cache/` there. Not into `program/`: that belongs to `up`, which keeps the old version until the new one runs.
 - Run `up` of the release. 0: done. 75: a meeting is being recorded or written down and what runs was not touched, so say "waits" and run it again later. 1: its last line is the reason.

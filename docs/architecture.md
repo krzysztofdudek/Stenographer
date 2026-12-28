@@ -201,7 +201,7 @@ The queue and the window:
 
 **The icon:** `app/drawing/Icon.svg` holds six drawings, each an `<svg id viewBox>` of its own inside the one `<svg>`: `app`, `idle`, `recording`, `transcribing`, `paused`, `failed`. The shell takes one out by its name and lets macOS draw it at any size: `NSImage` was seen to draw such a part, gradient and blur included. The five are templates: macOS takes their alpha and not their colour. `up` copies the file into the app and counts it among the sources that call for a new build; the new program writes the sizes 16 to 1024 of `app` (`--icon <folder>`), `iconutil` joins them for Finder and macOS's questions. When a name is missing or cannot be drawn, that step fails and nothing is swapped. Each drawing holds its own gradients and other `<defs>`: taken out alone it loses what stands beside it, and a shape turns black without a word. So `--icon` also fails on a `#name` that its drawing does not hold. The shell is handed the text of the file, as it is handed `defaults.json`.
 
-**Release, `build`, `up`** `(not built yet)`:
+**Release, `build`, `up`**:
 
 - **The version** stands in `package.json` alone. `build` writes it into `Info.plist`, the plugin's files repeat it (`doors-agree`), and `version` prints it: `main.ts` reads the file and hands it to `words.ts`.
 - **`build <folder>`** makes `<folder>/Stenographer.app`, drawing, icon, plist and signature included, from the source beside it. 1 with the reason, and no app, when it cannot. It is what `up` does today, moved. `build --hash` prints the hash of the sources, `package.json` and `build` itself now among them; `build` also writes it into the app as `source.sha256`. `up` puts a new app in place only when that hash is another, and in a working copy builds only then.

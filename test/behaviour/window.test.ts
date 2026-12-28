@@ -85,7 +85,7 @@ test('finishing the setup, recording by hand and stopping, as the app answers', 
   assert.match(await see(), /The microphone is not allowed/);
   await made.move('app', 'dies');
   await made.move('pass', '6m');
-  assert.match(await see(), /The app does not run: nothing is recorded\. Run up\./);
+  assert.match(await see(), /The app does not run: nothing is recorded\. Run stenographer up\./);
 });
 
 test('a control is pressed by its words, and a wrong word is answered with the controls', async (t) => {

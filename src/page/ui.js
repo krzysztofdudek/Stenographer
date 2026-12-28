@@ -96,7 +96,7 @@ function renderRec() {
   let look = '', line, more = '', action = '';
   const button = (id, text) => (s.asks ? `<button class="btn" id="${id}" ${rail.busy ? 'disabled' : ''}>${text}</button>` : `<small>${NOT_THE_APPS}</small>`);
   if (!s) { line = 'Unknown'; more = 'the window does not answer'; }
-  else if (!s.running) line = 'The app does not run: nothing is recorded. Run up.';
+  else if (!s.running) line = 'The app does not run: nothing is recorded. Run stenographer up.';
   else if (s.setupDone === false) { line = 'Not set up yet: nothing is recorded.'; action = button('rec-setup', 'Finish setting up\u2026'); }
   else if (s.recording && s.byHand) { look = 'live'; line = `Recording by hand since ${hour(s.since)}`; action = button('rec-stop', 'Stop'); }
   else if (s.recording) { look = 'live'; line = `Recording since ${hour(s.since)}, until the call ends.`; }
