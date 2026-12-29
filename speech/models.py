@@ -20,7 +20,11 @@ WHISPER_REVISION = '49e6aa286ad60c14352c404340ded53710378a11'
 
 # MLX keeps every buffer it has freed, up to half as much again as the Mac's graphics card may use, and each length of sound
 # and of text needs others: without a limit a transcription grows as long as it runs. The model itself is not in this.
-KEPT_BUFFERS = 2 * 1024 ** 3
+# Measured on a conversation of 5 minutes: 0.25, 0.5 and 1 GB gave the same text in the same time.
+KEPT_BUFFERS = 512 * 1024 ** 2
+# How many pieces the speaker split takes at once. The model's own 32 took 5.8 GB for 5 minutes and more for 30, 8 took
+# 2.4 GB for 5 minutes, two seconds longer, and gave the same split.
+SPLIT_AT_ONCE = 8
 
 _redimnet = None
 
@@ -119,6 +123,7 @@ def speech_many(samples):
     import torch
     from pyannote.audio import Pipeline
     pipeline = Pipeline.from_pretrained(os.path.join(folder(), 'community-1'))
+    pipeline.segmentation_batch_size = pipeline.embedding_batch_size = SPLIT_AT_ONCE
     pipeline.to(torch.device('mps' if torch.backends.mps.is_available() else 'cpu'))
     result = pipeline({'waveform': torch.from_numpy(np.ascontiguousarray(samples, dtype=np.float32))[None], 'sample_rate': RATE})
     ids, segments = {}, []
@@ -155,6 +160,15 @@ def whisper():
     from mlx_whisper.transcribe import ModelHolder
     mx.set_cache_limit(KEPT_BUFFERS)
     return ModelHolder.get_model(whisper_name(), mx.float16)
+
+
+def leave_whisper():
+    """The prints come after it and need the memory: together they were what a transcription took most at once."""
+    import mlx.core as mx
+    from mlx_whisper.transcribe import ModelHolder
+    ModelHolder.model = None
+    gc.collect()
+    mx.clear_cache()
 
 
 def probabilities(piece):

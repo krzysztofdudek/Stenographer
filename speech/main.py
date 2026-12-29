@@ -78,6 +78,7 @@ def track(pieces, one_speaker):
     segments = models.speech_one(samples) if one_speaker else models.speech_many(samples)
     # Read from the segments, so that a change of language after a short pause is not read as one.
     utterances = transcribe(samples, segments)
+    models.leave_whisper()
     turns = segments if one_speaker else rules.one_turns(segments)
     voices = {str(speaker): {'model': models.VOICE_MODEL, 'seconds': round(seconds, 1), 'embedding': numbers(models.voice(samples, spans), 5)}
               for speaker, (seconds, spans) in rules.printed(turns).items()}
