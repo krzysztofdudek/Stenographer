@@ -195,13 +195,14 @@ def short_probabilities(pieces):
     return out
 
 
-def read(piece, language, once=False):
-    """`once`: without Whisper's further tries at a reading it is unsure of, to compare and not to write down."""
+def read(piece, language, names, once=False):
+    """`names` are to be spelled right. `once`: without Whisper's further tries at a reading it is unsure of, to compare and not
+    to write down."""
     import mlx_whisper
     whisper()
     tries = {'temperature': 0.0} if once else {}
     r = mlx_whisper.transcribe(piece, path_or_hf_repo=whisper_name(), language=language, condition_on_previous_text=False,
-                               word_timestamps=False, verbose=None, initial_prompt=os.environ.get('STENOGRAPHER_PROMPT') or None, **tries)
+                               word_timestamps=False, verbose=None, initial_prompt=', '.join(names) or None, **tries)
     return rules.reading(r.get('segments', []), r.get('language') or language)
 
 

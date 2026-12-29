@@ -20,6 +20,11 @@ UNSURE = -0.7
 LOOP_RATIO = 2.4
 MIXED_SCRIPT = re.compile(r'\w*(?:[A-Za-zÀ-ž][\u0400-\u04FF]|[\u0400-\u04FF][A-Za-zÀ-ž])\w*')
 
+# So many different names of the list that Whisper is given, one after another in a reading, are the list itself: people put an
+# "and" before the third. And the same words three times or more in a row, so many in all, are a reading that loops.
+LISTED = 3
+LOOPED = 12
+
 # Measured by ear: an utterance this many dB under the track's typical speech takes no clear speech and 64 % of what was
 # judged noise or a distant voice.
 AFAR_DB = 15.0
@@ -194,15 +199,57 @@ def chunks(turns, language_of):
 
 
 def reading(segments, lang):
-    """One reading of Whisper from its segments. `sure` is None when it wrote nothing."""
+    """One reading of Whisper from its segments. `sure` is None when it wrote nothing. `broken`: Whisper sometimes finds no
+    probability for any word (NaN) and then writes signs without meaning, which no comparison would notice."""
     segments = [s for s in segments if s.get('no_speech_prob', 0) < NO_SPEECH]
     text = ' '.join(s['text'].strip() for s in segments).strip()
     if not text:
-        return {'text': '', 'lang': lang, 'sure': None}
-    sure = min(s.get('avg_logprob', 0) for s in segments)
+        return {'text': '', 'lang': lang, 'sure': None, 'broken': False}
+    broken = any(math.isnan(s.get('avg_logprob', 0)) for s in segments)
+    sure = UNSURE - 1 if broken else min(s.get('avg_logprob', 0) for s in segments)
     if max(s.get('compression_ratio', 0) for s in segments) > LOOP_RATIO:
         sure = min(sure, UNSURE - 1)
-    return {'text': text, 'lang': lang, 'sure': sure}
+    return {'text': text, 'lang': lang, 'sure': sure, 'broken': broken}
+
+
+def spoken(text):
+    return re.findall(r'[^\W_]+', text.lower())
+
+
+def lists(text, names):
+    """Whether a run of the names stands in the text, with nothing said between them."""
+    said, known = spoken(text), sorted(filter(None, map(spoken, names)), key=len, reverse=True)
+    at, run = 0, []
+    while at < len(said):
+        name = next((n for n in known if said[at:at + len(n)] == n), None)
+        run = [*run, name] if name else []
+        if len({tuple(n) for n in run}) >= LISTED:
+            return True
+        at += len(name) if name else 1
+    return False
+
+
+def loops(text):
+    """Whether the same words stand in it again and again, as nobody speaks."""
+    said = spoken(text)
+    for size in range(1, len(said) // 3 + 1):
+        same = 0
+        for one, other in zip(said, said[size:]):
+            same = same + 1 if one == other else 0
+            if same >= max(2 * size, LOOPED - size):
+                return True
+    return False
+
+
+def what_was_said(read, names):
+    """A reading that holds no list. `read(names)` reads with these names to be spelled right. A name spelled wrong is a small
+    loss; the list in the place of what was said is a whole sentence lost. So where the list, a loop or no probability at all came
+    back, the sound is read once more without the names, and that stands."""
+    first = read(names)
+    if not (first['broken'] or lists(first['text'], names) or loops(first['text'])):
+        return first
+    again = read([])
+    return {**again, 'sure': min(again['sure'], UNSURE - 1)} if again['text'] and loops(again['text']) else again
 
 
 def main_language(first, allowed):

@@ -30,8 +30,12 @@ def numbers(vector, places):
     return [round(float(x), places) for x in vector]
 
 
+def given(name):
+    return [x.strip() for x in os.environ.get(name, '').split(',') if x.strip()]
+
+
 def transcribe(samples, turns):
-    allowed = [x.strip() for x in os.environ.get('STENOGRAPHER_LANGS', '').split(',') if x.strip()]
+    allowed, names = given('STENOGRAPHER_LANGS'), given('STENOGRAPHER_PROMPT')
     piece = lambda c: models.cut(samples, c['start'], c['end'])
     known, short, compared = {}, {}, {}
 
@@ -46,17 +50,20 @@ def transcribe(samples, turns):
         short.update(zip(new, models.short_probabilities([models.cut(samples, *span) for span in new])))
         return [short[span] for span in spans]
 
+    def reading(c, language, once=False):
+        return rules.what_was_said(lambda names: models.read(piece(c), language, names, once=once), names)
+
     def sure(c, language):
         asked = c['start'], c['end'], language
         if asked not in compared:
-            compared[asked] = models.read(piece(c), language, once=True)
+            compared[asked] = reading(c, language, once=True)
         said = compared[asked]['sure']
         return float('-inf') if said is None else said
 
     def read(c, language):
         # A sure first reading is the one Whisper would give again.
         first = compared.get((c['start'], c['end'], language))
-        return first if first and first['text'] and not rules.unclear(first) else models.read(piece(c), language)
+        return first if first and first['text'] and not rules.unclear(first) else reading(c, language)
 
     turns = rules.one_language_each(turns, hear, lambda start, end: models.quiet(samples, start, end), sure, allowed)
     parts = [c for c in rules.chunks(turns, lambda t: t.get('lang') or rules.best(heard(t), allowed)) if len(piece(c)) >= models.RATE * 0.3]

@@ -154,6 +154,68 @@ class Languages(unittest.TestCase):
         self.assertEqual(rules.main_language([(2, 'en')], ALLOWED), 'pl')
 
 
+
+NAMES = ['Orla Brennick', 'Zelwin', 'Kvistra', 'Halina Trzop', 'Lumenbox']
+
+
+class TheListOfNames(unittest.TestCase):
+    def read(self, with_names, without, names=NAMES):
+        """The reading that stands, and what Whisper was given each time."""
+        asked = []
+
+        def read(given):
+            asked.append(given)
+            return rules.reading([{'avg_logprob': -0.1, **(with_names if given else without)}], 'en')
+        return rules.what_was_said(read, names), asked
+
+    def test_the_list_never_stands_as_what_was_said(self):
+        back = {'text': 'So we moved it to Zelwin, Kvistra, Halina Trzop, Lumenbox, Zelwin, Kvistra, Halina Trzop'}
+        said, asked = self.read(back, {'text': 'So we moved it to the second environment.'})
+        self.assertEqual((said['text'], asked), ('So we moved it to the second environment.', [NAMES, []]))
+        self.assertFalse(rules.unclear(said))
+
+    def test_an_unsure_second_reading_is_marked(self):
+        said, _ = self.read({'text': 'Zelwin, Kvistra, Lumenbox'}, {'text': 'So we move.', 'avg_logprob': -0.9})
+        self.assertTrue(rules.unclear(said))
+
+    def test_nothing_stands_where_nothing_was_said(self):
+        said, _ = self.read({'text': 'Zelwin, Kvistra, Lumenbox'}, {'text': ''})
+        self.assertEqual((said['text'], said['sure']), ('', None))
+
+    def test_names_that_people_say_keep_their_spelling(self):
+        for text in ('Zelwin and Kvistra are ready.', 'With us are Zelwin, Halina Trzop and Kvistra.', 'Zelwin, Zelwin, Zelwin!', 'Halina asked Orla.'):
+            with self.subTest(text=text):
+                said, asked = self.read({'text': text}, {'text': 'other'})
+                self.assertEqual((said['text'], asked), (text, [NAMES]))
+
+    def test_the_list_is_known_whatever_stands_between_its_names(self):
+        for text in ('zelwin kvistra lumenbox', 'Zelwin. Kvistra! LUMENBOX', 'rennick, Zelwin, Halina Trzop, Kvistra'):
+            with self.subTest(text=text):
+                self.assertTrue(rules.lists(text, NAMES))
+        self.assertFalse(rules.lists('Zelwin, Kvistra, Lumenbox', []))
+
+    def test_a_reading_that_loops_is_read_again_without_names(self):
+        said, asked = self.read({'text': 'whether we can take over ' * 3}, {'text': 'Whether we can take over in January.'})
+        self.assertEqual((said['text'], len(asked)), ('Whether we can take over in January.', 2))
+
+    def test_one_that_loops_again_is_marked(self):
+        said, asked = self.read({'text': 'um ' * 14}, {'text': 'um ' * 14})
+        self.assertEqual((rules.unclear(said), len(asked)), (True, 2))
+
+    def test_what_people_do_repeat_stays(self):
+        for text in ('No, no, no.', 'I think, I think, I think we should wait.', 'Yeah, yeah, yeah, yeah, sure.', 'It is ready and it is tested and it is out.'):
+            with self.subTest(text=text):
+                self.assertFalse(rules.loops(text))
+
+    def test_a_reading_without_any_probability_is_read_again(self):
+        said, asked = self.read({'text': '!!!!!!', 'avg_logprob': float('nan')}, {'text': 'We ship on Friday.'})
+        self.assertEqual((said['text'], said['sure'], len(asked)), ('We ship on Friday.', -0.1, 2))
+
+    def test_one_without_any_probability_both_times_is_marked(self):
+        broken = {'text': '!!!!!!', 'avg_logprob': float('nan')}
+        self.assertTrue(rules.unclear(self.read(broken, broken)[0]))
+
+
 class Unclear(unittest.TestCase):
     def test_unsure_looping_and_mixed_letters_are_marked(self):
         looping = rules.reading([{'text': 'one one one', 'avg_logprob': -0.1, 'compression_ratio': 3.0}], 'en')
