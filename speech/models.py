@@ -1,3 +1,4 @@
+import gc
 import os
 import wave
 
@@ -16,6 +17,10 @@ HEARD_AFTER = 2
 VOICE_MODEL = 'redimnet2-b6-vox2-lm'
 WHISPER = 'mlx-community/whisper-large-v3-mlx'
 WHISPER_REVISION = '49e6aa286ad60c14352c404340ded53710378a11'
+
+# MLX keeps every buffer it has freed, up to half as much again as the Mac's graphics card may use, and each length of sound
+# and of text needs others: without a limit a transcription grows as long as it runs. The model itself is not in this.
+KEPT_BUFFERS = 2 * 1024 ** 3
 
 _redimnet = None
 
@@ -119,6 +124,11 @@ def speech_many(samples):
     ids, segments = {}, []
     for turn, _, speaker in result.exclusive_speaker_diarization.itertracks(yield_label=True):
         segments.append({'start': turn.start, 'end': turn.end, 'speaker': ids.setdefault(speaker, len(ids))})
+    # Whisper follows in this process, and the split is not needed again.
+    del pipeline, result
+    gc.collect()
+    if torch.backends.mps.is_available():
+        torch.mps.empty_cache()
     return segments
 
 
@@ -140,12 +150,18 @@ def quiet(samples, start, end, most=4):
     return sorted(out)
 
 
+def whisper():
+    import mlx.core as mx
+    from mlx_whisper.transcribe import ModelHolder
+    mx.set_cache_limit(KEPT_BUFFERS)
+    return ModelHolder.get_model(whisper_name(), mx.float16)
+
+
 def probabilities(piece):
     """How probable every language is to Whisper, without reading the words."""
     import mlx.core as mx
     from mlx_whisper.audio import N_FRAMES, N_SAMPLES, log_mel_spectrogram, pad_or_trim
-    from mlx_whisper.transcribe import ModelHolder
-    model = ModelHolder.get_model(whisper_name(), mx.float16)
+    model = whisper()
     mel = log_mel_spectrogram(piece, n_mels=model.dims.n_mels, padding=N_SAMPLES)
     _, probs = model.detect_language(pad_or_trim(mel, N_FRAMES, axis=-2).astype(mx.float16))
     return probs
@@ -159,8 +175,7 @@ def short_probabilities(pieces):
     import mlx.nn as nn
     from mlx_whisper.audio import N_SAMPLES, log_mel_spectrogram, pad_or_trim
     from mlx_whisper.tokenizer import get_tokenizer
-    from mlx_whisper.transcribe import ModelHolder
-    model = ModelHolder.get_model(whisper_name(), mx.float16)
+    model = whisper()
     tokenizer = get_tokenizer(model.is_multilingual, num_languages=model.num_languages)
     codes, tokens = tokenizer.all_language_codes, mx.array(list(tokenizer.all_language_tokens))
     encoder = model.encoder
@@ -183,6 +198,7 @@ def short_probabilities(pieces):
 def read(piece, language, once=False):
     """`once`: without Whisper's further tries at a reading it is unsure of, to compare and not to write down."""
     import mlx_whisper
+    whisper()
     tries = {'temperature': 0.0} if once else {}
     r = mlx_whisper.transcribe(piece, path_or_hf_repo=whisper_name(), language=language, condition_on_previous_text=False,
                                word_timestamps=False, verbose=None, initial_prompt=os.environ.get('STENOGRAPHER_PROMPT') or None, **tries)
