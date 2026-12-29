@@ -5,6 +5,7 @@
 ### Fixed
 
 - The list of names to be spelled right no longer stands in a text in the place of what was said. Such a part is read again without the list.
+- Clear English with an accent is no longer marked `[unclear: …]` only because of the accent.
 - `up` from a release no longer keeps an app you built yourself from the same source and calls it up to date. It now puts in the release's app.
 - A sample without sound no longer stops `learn`, which now says how many it left out. Stenographer asks no question by such a sample, and a line that begins just before the next part of a recording is cut from the right part.
 

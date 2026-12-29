@@ -170,7 +170,7 @@ def probabilities(piece):
 def short_probabilities(pieces):
     """The same for many short pieces. The encoder gets each with HEARD_AFTER seconds of silence and not with 30 s in all:
     that takes an eighth of the time, and English with a strong Polish accent is heard as English more often. Polish with
-    English terms is heard as Polish a little less surely, so CLEAR is not for these."""
+    English terms is heard as Polish a little less surely, so the limits for a whole piece are not for these."""
     import mlx.core as mx
     import mlx.nn as nn
     from mlx_whisper.audio import N_SAMPLES, log_mel_spectrogram, pad_or_trim

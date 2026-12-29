@@ -29,11 +29,14 @@ LOOPED = 12
 # judged noise or a distant voice.
 AFAR_DB = 15.0
 
-# A language is clear at this probability, and clearly more probable than another when it holds this share of the two. Measured on 90 sentences of 0.6
-# to 2.8 s made with `say`: Polish, English (also by the Polish voice), Russian, Spanish, German, French and Italian; no
-# real voice was among them. With Polish or English as the main language, a share of 0.98 to 0.995 put the fewest in a wrong language, and at 0.99
-# none of those stood unmarked.
+# A language is clearly more probable than another when it holds this share of the two; an utterance changes to it only then.
+# A reading in it stands without a mark when it has this probability among all languages. Measured on short sentences made with
+# `say`: Polish, English (also by the Polish voice), Russian, Spanish, German, French, Italian and Czech.
 CLEAR = 0.99
+# English needs far less. An accent takes from English and gives to the speaker's own language: on real voices with an accent the
+# right readings had 0.23 to 1, and made-up speech in a language outside the settings, heard as English, 0.03 at most. Polish
+# keeps CLEAR, because English by a Polish voice is heard as Polish at up to 0.97.
+CLEAR_ENGLISH = 0.1
 
 # A change of language inside one stretch of speech is looked for in windows of WINDOW seconds, LOOK apart, and half as far
 # apart in a stretch where one window is not in its language with PLAIN. CHANGE is what one change costs in log-probability.
@@ -53,6 +56,8 @@ PART_SHARE = 0.3
 # A cut part is clear at this probability among all languages. It is heard with little silence behind it, where right parts
 # made with `say` had 0.82 to 1, and 24 sentences in German, French, Italian and Czech 0.37 at most.
 CLEAR_PART = 0.9
+# The same for English: 0.4 at least on real voices, 0.18 at most for another language heard as English.
+CLEAR_ENGLISH_PART = 0.4
 
 
 def one_turns(segments):
@@ -270,18 +275,24 @@ def clearly_more(probabilities, one, other):
     return a > 0 and a / (a + b) >= CLEAR
 
 
-def choose(probabilities, main, allowed, cut=None, clear=CLEAR):
+def clear(lang, part=False):
+    if lang == 'en':
+        return CLEAR_ENGLISH_PART if part else CLEAR_ENGLISH
+    return CLEAR_PART if part else CLEAR
+
+
+def choose(probabilities, main, allowed, cut=None):
     """The language an utterance is read in, and whether that alone makes it unclear. It is how sure Whisper is of the
     language that decides: how sure it is of the words says nothing of a translation. `cut` is the language of a part that
-    was cut out where the language changes: that one is settled, and `clear` the probability it needs."""
+    was cut out where the language changes: that one is settled."""
     if cut:
-        return cut, probabilities.get(cut, 0) < clear
+        return cut, probabilities.get(cut, 0) < clear(cut, part=True)
     heard = best(probabilities, allowed)
     if heard != main and not clearly_more(probabilities, heard, main):
         return main, True
     # Also the main language: a strong accent is heard as it with some doubt, and the reading is then a translation. This
     # takes speech in no language of the settings too.
-    return heard, probabilities.get(heard, 0) < CLEAR
+    return heard, probabilities.get(heard, 0) < clear(heard)
 
 
 def unclear(reading):
@@ -320,7 +331,7 @@ def utterances(parts, heard, read, allowed, phrases):
     main = main_language([(c['end'] - c['start'], c.get('lang') or best(p, allowed)) for c, p in zip(parts, probabilities)], allowed)
     out = []
     for c, p in zip(parts, probabilities):
-        language, doubt = choose(p, main, allowed, c.get('lang'), CLEAR_PART if 'heard' in c else CLEAR)
+        language, doubt = choose(p, main, allowed, c.get('lang'))
         r = read(c, language)
         text = clean(r['text'], phrases)
         if not text:

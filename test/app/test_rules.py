@@ -121,7 +121,7 @@ class ChangeInsideAStretch(unittest.TestCase):
         self.assertEqual(texts(out), [('en', 'We ship on Friday.', False), ('pl', 'Kto to zrobi?', False)])
 
     def test_a_part_whose_language_is_not_clear_is_read_in_it_and_marked(self):
-        part = {**turn(12, 16), 'lang': 'en', 'heard': {'en': 0.7, 'pl': 0.3}}
+        part = {**turn(12, 16), 'lang': 'en', 'heard': {'en': 0.35, 'de': 0.65}}
         out = rules.utterances([turn(0, 10), part], hearing({0: {'pl': 0.999}}),
                                made_up({(0, 'pl'): said('Zaczynamy.'), (12, 'en'): said('We ship on Friday.')}), ALLOWED, PHRASES)
         self.assertEqual(texts(out)[1], ('en', 'We ship on Friday.', True))
@@ -141,7 +141,7 @@ class Languages(unittest.TestCase):
         self.assertEqual(self.after_polish({'en': 0.6, 'pl': 0.3}, 'pl', 'Brzmi dobrze.'), ('pl', 'Brzmi dobrze.', True))
 
     def test_the_most_probable_language_of_the_settings_counts(self):
-        self.assertEqual(self.after_polish({'ro': 0.5, 'en': 0.4, 'pl': 0.001}, 'en', 'Share my screen.'), ('en', 'Share my screen.', True))
+        self.assertEqual(self.after_polish({'ro': 0.5, 'en': 0.4, 'pl': 0.001}, 'en', 'Share my screen.'), ('en', 'Share my screen.', False))
 
     def test_a_reading_in_the_main_language_that_is_not_clear_is_marked(self):
         self.assertEqual(self.after_polish({'pl': 0.8, 'en': 0.1}, 'pl', 'Kto to zrobi?'), ('pl', 'Kto to zrobi?', True))
@@ -153,6 +153,23 @@ class Languages(unittest.TestCase):
         self.assertEqual(rules.main_language([(6, 'en'), (4, 'pl'), (4, 'pl'), (30, 'de')], ALLOWED), 'en')
         self.assertEqual(rules.main_language([(2, 'en')], ALLOWED), 'pl')
 
+
+    def test_english_with_an_accent_stands_without_a_mark(self):
+        for heard in ({'en': 0.3, 'fr': 0.6}, {'en': 0.75, 'ro': 0.2}):
+            out = rules.utterances([turn(0, 10)], hearing({0: heard}), made_up({(0, 'en'): said('We ship on Friday.')}), ALLOWED, PHRASES)
+            self.assertEqual(texts(out), [('en', 'We ship on Friday.', False)])
+
+    def test_another_language_that_only_sounds_a_little_like_english_is_marked(self):
+        out = rules.utterances([turn(0, 10)], hearing({0: {'de': 0.96, 'en': 0.03}}), made_up({(0, 'en'): said('I do not know.')}), ALLOWED, PHRASES)
+        self.assertEqual(texts(out), [('en', 'I do not know.', True)])
+
+    def test_english_heard_as_polish_is_marked(self):
+        self.assertEqual(self.after_polish({'pl': 0.975, 'en': 0.001}, 'pl', 'I do not knof.'), ('pl', 'I do not knof.', True))
+
+    def test_a_part_in_english_needs_less_than_one_in_polish(self):
+        for lang, probability, marked in (('en', 0.5, False), ('en', 0.35, True), ('pl', 0.95, False), ('pl', 0.85, True)):
+            with self.subTest(lang=lang, probability=probability):
+                self.assertEqual(rules.choose({lang: probability}, 'pl', ALLOWED, cut=lang), (lang, marked))
 
 
 NAMES = ['Orla Brennick', 'Zelwin', 'Kvistra', 'Halina Trzop', 'Lumenbox']
