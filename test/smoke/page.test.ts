@@ -13,6 +13,15 @@ import examples from '../messages/page.json' with { type: 'json' };
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const MODEL = 'redimnet2-b6-vox2-lm';
 const print = (at: number) => ({ embedding: Array.from({ length: 4 }, (_, i) => (i === at ? 1 : 0)), seconds: 30, model: MODEL });
+/** 4 ms of a tone, as ffmpeg's WAV: 16 kHz, one channel, 16 bits. */
+const SOUND = Buffer.alloc(44 + 128);
+SOUND.write('RIFF');
+SOUND.writeUInt32LE(SOUND.length - 8, 4);
+SOUND.write('WAVEfmt ', 8);
+[16, 0x00010001, 16000, 32000, 0x00100002].forEach((value, i) => SOUND.writeUInt32LE(value, 16 + i * 4));
+SOUND.write('data', 36);
+SOUND.writeUInt32LE(128, 40);
+for (let i = 0; i < 64; i++) SOUND.writeInt16LE(i % 8 < 4 ? 8000 : -8000, 44 + i * 2);
 const freePort = () => new Promise<number>((done) => {
   const server = createServer().listen(0, '127.0.0.1', () => {
     const { port } = server.address() as { port: number };
@@ -23,7 +32,7 @@ const freePort = () => new Promise<number>((done) => {
 async function served(t: TestContext) {
   const home = mkdtempSync(join(tmpdir(), 'stenographer-page-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const put = (file: string, content: string) => {
+  const put = (file: string, content: string | Buffer) => {
     mkdirSync(dirname(join(home, file)), { recursive: true });
     writeFileSync(join(home, file), content);
   };
@@ -33,7 +42,7 @@ async function served(t: TestContext) {
     put(`data/meetings/Work/${folder}/Transcript.jsonl`, lines.map((line) => `${JSON.stringify(line)}\n`).join(''));
     put(`data/meetings/Work/${folder}/meeting.json`, JSON.stringify({ id, title, started: '2031-03-10T09:00:00.000Z', ended: '2031-03-10T09:33:00.000Z', app: 'Microsoft Teams', area: 'Work', tracks: { app: [] }, status: 'done', speakers: Object.fromEntries(lines.map((line) => [line.speaker, line.voice])) }));
     put(`data/voices/${id}.json`, JSON.stringify({ voices: { app: Object.fromEntries(voices.map((voice, i) => [voice.slice(4), print(i)])) }, turns: {} }));
-    for (const line of lines) put(`data/samples/${id}/${line.start.toFixed(2)}-${line.end.toFixed(2)}.wav`, '0123456789');
+    for (const line of lines) put(`data/samples/${id}/${line.start.toFixed(2)}-${line.end.toFixed(2)}.wav`, SOUND);
   };
   meeting('M1', '2031.03.10 09.00 - Two', 'Two', ['app:1', 'app:2']);
   // Run as installed: the app starts program/current/src/main.ts under its home.
@@ -103,9 +112,9 @@ test('the page server gives the page, the meetings and the people, names voices 
 
   // WebKit plays only what can be read in parts.
   const part = await fetch(`${base}/api/sample?clip=M1/1.00-5.00.wav`, { headers: { range: 'bytes=2-5' } });
-  assert.deepEqual([part.status, part.headers.get('content-range'), await part.text()], [206, 'bytes 2-5/10', '2345']);
+  assert.deepEqual([part.status, part.headers.get('content-range'), Buffer.from(await part.arrayBuffer())], [206, `bytes 2-5/${SOUND.length}`, SOUND.subarray(2, 6)]);
   const whole = await fetch(`${base}/api/sample?clip=M1/1.00-5.00.wav`);
-  assert.deepEqual([whole.headers.get('accept-ranges'), await whole.text()], ['bytes', '0123456789']);
+  assert.deepEqual([whole.headers.get('accept-ranges'), Buffer.from(await whole.arrayBuffer())], ['bytes', SOUND]);
 
   // The numbers of the unnamed move as soon as one voice gets a name: each answer still lands on its own voice.
   const question = async () => (await get('/api/ears')).question;
