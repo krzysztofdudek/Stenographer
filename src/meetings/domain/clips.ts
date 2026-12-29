@@ -14,6 +14,16 @@ export type Candidate = {
 
 export const clipName = (meeting: string, start: number, end: number) => `${meeting}/${start.toFixed(2)}-${end.toFixed(2)}.wav`;
 
+/**
+ * The pieces to cut a line from, the likeliest first: the latest that began by the line's middle, those before it, then
+ * those that begin inside the line. A line can start a moment before the piece that holds it.
+ */
+export function piecesFor<T extends { at: number }>(pieces: T[], start: number, end: number): T[] {
+  const middle = (start + end) / 2;
+  const byTime = pieces.toSorted((a, b) => a.at - b.at);
+  return [...byTime.filter(({ at }) => at <= middle).reverse(), ...byTime.filter(({ at }) => at > middle && at < end)];
+}
+
 type Given = { folder: string; meeting: Meeting; utterances: Utterance[]; pieces: Partial<Record<Utterance['track'], Piece[]>>; kept: string[]; current: boolean };
 
 /** Every utterance of the others that can still be heard, from the recording or from a sample cut before it went. */

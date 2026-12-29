@@ -1,7 +1,7 @@
 import type { Meeting } from '../domain/meeting.ts';
 import { drawLines, drawnKey } from '../domain/draw.ts';
 import { answeredIn, candidatesOf, toKeep, type Candidate } from '../domain/clips.ts';
-import { VOICE_MODEL } from '../../shared/domain/voice.ts';
+import { silent, VOICE_MODEL } from '../../shared/domain/voice.ts';
 import { diskFull, learns, locked, meetingsNow, saveMeeting, isRefusal, settingsNow, meetingAt, type Context } from './context.ts';
 import { answersAbout, dropMeeting } from '../../voices/offers.ts';
 import type { Settings } from '../../shared/domain/settings.ts';
@@ -18,9 +18,10 @@ export async function candidatesIn(context: Context, folder: string, meeting: Me
 }
 
 export async function cutClip(context: Context, one: Candidate): Promise<'kept' | 'no-sound'> {
-  if (await context.voices.sample(one.clip)) return 'kept';
+  const held = await context.voices.sample(one.clip);
+  if (held && !silent(held.length)) return 'kept';
   const cut = await context.sound.cut(one.pieces, one.start, one.end);
-  if (typeof cut !== 'object' || !('wav' in cut)) return 'no-sound';
+  if (typeof cut !== 'object' || !('wav' in cut) || silent(cut.wav.length)) return 'no-sound';
   return (await context.voices.keep(one.clip, cut.wav)) === 'saved' ? 'kept' : 'no-sound';
 }
 

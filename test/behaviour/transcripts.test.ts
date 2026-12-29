@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import { openWorld, said } from '../../sim/world.ts';
+import { piecesFor } from '../../src/meetings/domain/clips.ts';
 
 const config = { you: 'Alice', areas: [{ name: 'Work', folder: '~/notes' }, { name: 'Private', learnVoices: false }] };
 async function world(t: TestContext) {
@@ -105,6 +106,23 @@ test('tidy removes the sound a crash left beside a finished transcript, and keep
   assert.equal(await made.files.info(`${folder}/Recording - call 001.caf`), null);
   assert.equal((await made.files.list(`${made.data}/samples/${id}`)).length, 1);
   assert.ok(await made.files.info(`${folder}/Transcript.md`));
+});
+
+test('no sample is written when the cut holds no sound', async (t) => {
+  const made = await world(t);
+  const folder = await made.meeting({ tracks: { app: [said('Bob', 1)] } });
+  const { id } = await made.meetingAt(folder);
+  await made.files.remove(`${made.data}/samples/${id}`);
+  await made.files.write(`${folder}/Recording - call 001.caf`, JSON.stringify({ seconds: 30, sentences: [] }));
+  assert.deepEqual(await made.app.tidy(), { removed: 1 });
+  assert.deepEqual(await made.files.list(`${made.data}/samples/${id}`), []);
+});
+
+test('a line is cut from the piece that holds most of it, then from those before, then from those that begin inside it', () => {
+  const pieces = [0, 300, 302, 303, 600].map((at) => ({ at }));
+  assert.deepEqual(piecesFor(pieces, 299.99, 304).map(({ at }) => at), [300, 0, 302, 303]);
+  assert.deepEqual(piecesFor(pieces, 301.99, 306).map(({ at }) => at), [303, 302, 300, 0]);
+  assert.deepEqual(piecesFor([{ at: 10 }], 3, 4), []);
 });
 
 test('the title comes from the meeting\'s own window, never from a chat beside it', async (t) => {

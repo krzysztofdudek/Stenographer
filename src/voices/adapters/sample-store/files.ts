@@ -1,3 +1,4 @@
+import { silent } from '../../../shared/domain/voice.ts';
 import { fault } from '../../../shared/domain/fault.ts';
 import type { Files } from '../../../shared/ports/files.ts';
 import type { Answer, SampleStore } from '../../ports/sample-store.ts';
@@ -38,7 +39,15 @@ export function fileSampleStore({ files, data }: { files: Files; data: string })
     saveAnswers: (answers) => write(lines(answers)),
     keep: async (clip, wav) => ((await files.write(clipFile(clip), wav)) === 'written' ? 'saved' : 'disk-full'),
     sample: async (clip) => (CLIP.test(clip) ? files.read(`${folder}/${clip}`) : null),
-    samples: async (meeting) => (await files.list(meetingFolder(meeting))).filter(({ name }) => name.endsWith('.wav') && !name.startsWith('.')).map(({ name }) => `${meeting}/${name}`),
+    async samples(meeting) {
+      const out = [];
+      for (const { name } of await files.list(meetingFolder(meeting))) {
+        if (!name.endsWith('.wav') || name.startsWith('.')) continue;
+        const held = await files.info(`${folder}/${meeting}/${name}`);
+        if (held && !silent(held.bytes)) out.push(`${meeting}/${name}`);
+      }
+      return out;
+    },
     dropSample: (clip) => files.remove(clipFile(clip)),
     dropSamples: (meeting) => files.remove(meetingFolder(meeting)),
     async version() {

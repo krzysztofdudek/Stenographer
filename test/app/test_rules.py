@@ -212,6 +212,21 @@ class Messages(unittest.TestCase):
         heard = hearing({u['start']: {u['lang']: 0.999} for u in expected})
         self.assertEqual(rules.utterances(parts, heard, made_up(readings), ALLOWED, PHRASES), expected)
 
+    def test_a_clip_without_sound_gets_no_print_and_the_others_get_theirs(self):
+        def load(path):
+            if path == 'torn':
+                raise SystemExit('torn: cannot be read')
+            return [0] * {'good': 100, 'empty': 0, 'short': 29}[path]
+
+        heard = []
+
+        def embed(sound):
+            heard.append(len(sound))
+            return 'a print'
+
+        self.assertEqual(rules.prints(['good', 'empty', 'torn', 'short', 'good'], load, embed, 30), ['a print', None, None, None, 'a print'])
+        self.assertEqual(heard, [100, 100])
+
 
 if __name__ == '__main__':
     unittest.main()

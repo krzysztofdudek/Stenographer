@@ -5,6 +5,7 @@
 ### Fixed
 
 - `up` from a release no longer keeps an app you built yourself from the same source and calls it up to date. It now puts in the release's app.
+- A sample without sound no longer stops `learn`, which now says how many it left out. Stenographer asks no question by such a sample, and a line that begins just before the next part of a recording is cut from the right part.
 
 ## 0.1.0 (2026-12-28)
 

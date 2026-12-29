@@ -37,8 +37,11 @@ function contract(side: string, make: (folder: string) => Sound, recording: Uint
     // A second of 16 kHz mono is 32 kB; the made-up one is only smaller than the whole.
     assert.ok(first && first < recording.length, `${first} of ${recording.length}`);
     assert.equal(typeof (await sound.convert(`${folder}/junk`, `${folder}/c.wav`)), 'object');
-    const cut = await sound.cut([{ file, at: 10 }], 10.5, 11.5);
-    assert.ok(typeof cut === 'object' && 'wav' in cut && cut.wav.length);
+    // The second piece begins a moment after the line does, and the first has ended long before.
+    const later = `${folder}/later.wav`;
+    writeFileSync(later, recording);
+    const cut = await sound.cut([{ file, at: 0 }, { file: later, at: 10 }], 9.99, 12);
+    assert.ok(typeof cut === 'object' && 'wav' in cut && cut.wav.length > 80, JSON.stringify(cut).slice(0, 80));
     assert.equal(await sound.cut([{ file: `${folder}/gone`, at: 0 }], 0, 1), 'no-sound');
   });
 }

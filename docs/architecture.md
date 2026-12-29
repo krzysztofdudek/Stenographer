@@ -134,6 +134,8 @@ Under `~/.oma/stenographer/`; `STENOGRAPHER_HOME`, read by the two `program` typ
 
 **Names** (`voices/domain/recognise.ts`) also mind the answers about voices: `?unknown` or `?guest` given against a name keeps that voice from that name; `?several` keeps it from any name as a whole, so that only the prints of its lines name them. When Meetings names a voice again, the answers about that voice take the new name.
 
+**A sample without sound** (a WAV of 80 bytes or fewer) is no sample: none is written, the queue asks no question by it, and a cut takes the next piece that may hold the line.
+
 **`learn`** takes the answers about voices, and the older ones that are about theirs by the rule above. An answer about a line teaches nothing: today it would hand the whole voice to whoever answered last.
 
 ### An answer, and its undo
@@ -226,7 +228,7 @@ Each test and build of `release` runs behind `RELEASE_RUN` when that is set, a c
 
 **The made-up app,** `trial.json`: `start` also takes `icon`, a path; `{"do":"asked","ask":…}` stands for a line of the page server and gives its answer, and the sheet where one opens; `{"do":"key","key":"ArrowLeft"}` presses a key in the page.
 
-**Speech:** `main.py track <pieces.json> <out.json> --one-speaker|--speakers` gives `{seconds, utterances [{start, end, speaker, lang, text, unclear}], voices {speaker: {model, seconds, embedding}}, turns}`; `clips <wavs.json> <out.json>` gives `{model, embeddings}`. 16 kHz mono WAV. Run by the Python that `up` made with `uv pip sync --require-hashes` from `requirements.txt`, which names every package with its hashes. Whisper is read at one fixed revision. The glossary stands last in the prompt, because Whisper cuts its beginning.
+**Speech:** `main.py track <pieces.json> <out.json> --one-speaker|--speakers` gives `{seconds, utterances [{start, end, speaker, lang, text, unclear}], voices {speaker: {model, seconds, embedding}}, turns}`; `clips <wavs.json> <out.json>` gives `{model, embeddings}`, one for each WAV in the order given, `null` for one that cannot be read or is shorter than 0.3 s; `learn` goes on without it and says how many it left out. 16 kHz mono WAV. Run by the Python that `up` made with `uv pip sync --require-hashes` from `requirements.txt`, which names every package with its hashes. Whisper is read at one fixed revision. The glossary stands last in the prompt, because Whisper cuts its beginning.
 
 **Queue,** if `lease` is on the PATH: `out --for <n>m --because transcription --as <id>`, then `in --as <id>`; never waited for. `<n>` is 10 and three times the recording's minutes, at most 180; 30 when its length is unknown.
 

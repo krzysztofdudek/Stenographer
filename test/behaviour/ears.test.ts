@@ -30,7 +30,34 @@ test('an answer in Ears names the voice, and learn makes the print from samples'
   await made.app.people.ears.settled();
   assert.deepEqual(await speakers(made, folder), ['Bob', 'Bob']);
   const learnt = await made.app.people.learn();
-  assert.deepEqual(learnt, { people: 1, samples: 1, meetings: 0 });
+  assert.deepEqual(learnt, { people: 1, samples: 1, meetings: 0, left: 0 });
+});
+
+test('a voice whose samples have no sound is not asked about', async (t) => {
+  const made = await world(t);
+  const folder = await done(made, await made.record({ tracks: { app: [said('Bob', 1), said('Bob', 8)] } }));
+  const { id } = await meetingAt(made, folder);
+  for (const { name } of await made.files.list(`${made.data}/samples/${id}`)) await made.files.write(`${made.data}/samples/${id}/${name}`, new Uint8Array(78));
+  const seen = await made.app.screens.ears();
+  assert.ok(!('refused' in seen));
+  assert.equal(seen.question, null);
+  assert.deepEqual(seen.left, [{ why: 'no sample', voices: 1, lines: 2 }]);
+});
+
+test('learn goes on past a sample without sound and says how many it left out', async (t) => {
+  const made = await world(t);
+  await done(made, await made.record({ tracks: { app: [said('Bob', 1), said('Carol', 8), said('Bob', 15), said('Carol', 22), said('Bob', 29)] } }));
+  for (const label of ['Bob', 'Carol']) {
+    const seen = await made.app.screens.ears();
+    assert.ok(!('refused' in seen) && seen.question);
+    const { key, asks, guess } = seen.question;
+    assert.equal(await made.app.people.ears.answer({ key, asks, guess, label }), null);
+    await made.app.people.ears.settled();
+  }
+  const [first] = text(await made.files.read(`${made.data}/labels.jsonl`)).trim().split('\n').map((line) => JSON.parse(line));
+  await made.files.write(`${made.data}/samples/${first.clip}`, new Uint8Array());
+  assert.deepEqual(await made.app.people.learn(), { people: 1, samples: 1, meetings: 0, left: 1 });
+  assert.deepEqual(Object.keys((await made.library()).people).sort(), ['Bob', 'Carol'], 'whose only sample has no sound keeps the print');
 });
 
 test('another area that learns nothing teaches nothing, not even the person\'s own voice', async (t) => {

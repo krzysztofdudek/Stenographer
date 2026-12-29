@@ -83,9 +83,9 @@ def track(pieces, one_speaker):
 
 
 def clips(wavs):
-    samples = [models.load(wav) for wav in wavs]
     need('prints')
-    return {'model': models.VOICE_MODEL, 'embeddings': [numbers(models.embed(s), 5) for s in samples]}
+    embed = lambda sound: numbers(models.embed(sound), 5)
+    return {'model': models.VOICE_MODEL, 'embeddings': rules.prints(wavs, models.load, embed, int(models.RATE * 0.3))}
 
 
 def main(words):

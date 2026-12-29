@@ -41,8 +41,10 @@ function contract(side: string, make: (folder: string) => Speech) {
     assert.ok(!('failed' in heard));
     assert.deepEqual(heard.utterances.map(({ start, end, speaker }) => [start, end, speaker]), [[2, 5, 0], [15, 18, 1]]);
     assert.equal(heard.voices['0']!.model, several.voices['0']!.model);
-    const clips = await speech.clips(['1.wav', `${folder}/samples/1.wav`]);
-    assert.ok(!('failed' in clips) && clips.embeddings.length === 2);
+    writeFileSync(`${folder}/samples/empty.wav`, '');
+    const clips = await speech.clips(['1.wav', `${folder}/samples/1.wav`, 'empty.wav']);
+    assert.ok(!('failed' in clips), JSON.stringify(clips));
+    assert.deepEqual(clips.embeddings.map((one) => one !== null), [true, true, false]);
     assert.ok('failed' in (await speech.track([{ file: `${folder}/none.wav`, at: 0 }], asked)));
     // 999999999 is above every number a process can have.
     mkdirSync(`${folder}/work/999999999-cut-off`, { recursive: true });

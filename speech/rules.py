@@ -307,3 +307,15 @@ def printed_utterances(utterances):
     """(key, start, end) of every utterance long enough for a print of its own."""
     return [(f"{u['start']:.2f}", u['start'], min(u['end'], u['start'] + TURN_MAX))
             for u in utterances if u['end'] - u['start'] >= TURN_MIN]
+
+
+def prints(clips, load, embed, least):
+    """One print for each clip, in order; None for one that cannot be read or has fewer than `least` samples."""
+    out = []
+    for clip in clips:
+        try:
+            sound = load(clip)
+        except SystemExit:  # how the loader says that a file cannot be read
+            sound = None
+        out.append(embed(sound) if sound is not None and len(sound) >= least else None)
+    return out

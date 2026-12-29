@@ -147,7 +147,7 @@
   ],
   "clips": [
     {
-      "name": "two clips",
+      "name": "two clips and one without sound",
       "words": [
         "clips",
         "wavs.json",
@@ -155,7 +155,8 @@
       ],
       "wavs": [
         "/tmp/work/1.wav",
-        "/tmp/work/2.wav"
+        "/tmp/work/2.wav",
+        "/tmp/work/empty.wav"
       ],
       "out": {
         "model": "redimnet2-b6-vox2-lm",
@@ -167,7 +168,8 @@
           [
             0.6,
             0.8
-          ]
+          ],
+          null
         ]
       }
     }

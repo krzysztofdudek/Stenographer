@@ -51,8 +51,7 @@ export function simulatedSpeech({ files, pace, samples, work }: { files: Files; 
       const embeddings = [];
       for (const name of names) {
         const made = await heardIn(files, name.startsWith('/') ? name : `${samples}/${name}`);
-        if (!made) return { failed: `speech models: ${name} holds no sound` };
-        embeddings.push(voiceOf(made.sentences[0]?.who ?? ''));
+        embeddings.push(made ? voiceOf(made.sentences[0]?.who ?? '') : null);
       }
       return { model: VOICE_MODEL, embeddings };
     },

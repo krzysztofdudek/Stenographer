@@ -1,6 +1,8 @@
 import { execFile } from 'node:child_process';
 import { readFile, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { silent } from '../../../shared/domain/voice.ts';
+import { piecesFor } from '../../domain/clips.ts';
 import type { Sound } from '../../ports/sound.ts';
 import { workFolder } from '../speech/python.ts';
 
@@ -30,13 +32,22 @@ export function ffmpegSound({ path, work }: { path: string; work: string }): Sou
     async cut(pieces, start, end) {
       const found = [];
       for (const piece of pieces) if (await there(piece.file)) found.push(piece);
-      if (!found.length) return 'no-sound';
-      const piece = found.toSorted((a, b) => b.at - a.at).find(({ at }) => at <= start) ?? found[0]!;
       const folder = await workFolder(work);
       try {
         const out = join(folder, 'cut.wav');
-        const ran = await run('ffmpeg', ['-v', 'error', '-y', '-ss', Math.max(0, start - piece.at - 0.1).toFixed(2), '-t', (end - start + 0.2).toFixed(2), '-i', piece.file, ...mono, out]);
-        return 'failed' in ran ? ran : { wav: new Uint8Array(await readFile(out)) };
+        let failed: { failed: string } | null = null;
+        for (const piece of piecesFor(found, start, end)) {
+          const from = Math.max(0, start - piece.at - 0.1);
+          const ran = await run('ffmpeg', ['-v', 'error', '-y', '-ss', from.toFixed(2), '-t', (end + 0.1 - piece.at - from).toFixed(2), '-i', piece.file, ...mono, out]);
+          if ('failed' in ran) {
+            failed = ran;
+            continue;
+          }
+          // Past the end of a recording ffmpeg reports success and writes a header alone.
+          const wav = new Uint8Array(await readFile(out));
+          if (!silent(wav.length)) return { wav };
+        }
+        return failed ?? 'no-sound';
       } finally {
         await rm(folder, { recursive: true, force: true });
       }

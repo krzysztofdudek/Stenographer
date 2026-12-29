@@ -13,18 +13,22 @@ export async function learn(context: Context) {
   for (const one of await context.voices.answers()) {
     if (aboutVoice(one, manual.get(one.meeting)) && one.label && !one.label.startsWith('?') && !one.label.startsWith('Guest') && !quiet.has(one.meeting) && (await context.voices.sample(one.clip))) named.push(one);
   }
-  if (!named.length) return { people: 0, samples: 0, meetings: 0 };
+  if (!named.length) return { people: 0, samples: 0, meetings: 0, left: 0 };
   const prints = await context.speech.clips(named.map((one) => one.clip));
   if ('failed' in prints) return refuse(prints.failed);
 
   const groups = new Map<string, { name: string; meeting: string; voice: string; list: { seconds: number; embedding: number[] }[] }>();
+  let left = 0;
   named.forEach((one, at) => {
+    const embedding = prints.embeddings[at];
+    if (!embedding) return void left++;
     const voice = one.voice.slice(one.meeting.length + 1);
     const key = JSON.stringify([one.label, one.meeting, voice]);
     const group = groups.get(key) ?? { name: one.label, meeting: one.meeting, voice, list: [] };
-    group.list.push({ seconds: one.end - one.start, embedding: prints.embeddings[at]! });
+    group.list.push({ seconds: one.end - one.start, embedding });
     groups.set(key, group);
   });
+  if (!groups.size) return { people: 0, samples: 0, meetings: 0, left };
   const names = new Set([...groups.values()].map(({ name }) => name));
   const saved = await locked(context, 'person', async () => {
     let library = await context.voices.library();
@@ -43,6 +47,6 @@ export async function learn(context: Context) {
   });
   if (saved) return saved;
   const meetings = await context.meetings.relabelAll();
-  return isRefusal(meetings) ? meetings : { people: names.size, samples: named.length, meetings };
+  return isRefusal(meetings) ? meetings : { people: names.size, samples: named.length - left, meetings, left };
 }
 

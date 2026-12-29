@@ -114,7 +114,7 @@ export async function words(app: App, argv: string[], io: Io): Promise<number | 
         return null;
       }
       case 'learn':
-        return say(await app.people.learn(), (done) => `${done.people} people from ${done.samples} labelled samples; ${done.meetings} meetings named again`);
+        return say(await app.people.learn(), (done) => `${done.people} people from ${done.samples} labelled samples; ${done.meetings} meetings named again${done.left ? `; ${done.left} samples without sound left out` : ''}`);
       case 'tidy':
         return say(await app.tidy(), (done) => `${done.removed} recordings removed`);
       case 'version':

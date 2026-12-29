@@ -284,6 +284,7 @@ list                                 done         /…/Work/2026.11.05 14.00 - S
 person rename "<name>" "<new name>"  renamed: 4 samples, 3 meetings named again   (merged: …)
 person forget "<name>"               forgotten: 4 samples, 3 meetings named again
 learn                                5 people from 41 labelled samples; 7 meetings named again
+                                     (when some have no sound, the line ends: ; 10 samples without sound left out)
 tidy                                 3 recordings removed
 ui [--port <port>]                   http://127.0.0.1:4741  (Ctrl-C ends it; data: /…/data/meetings)
 busy                                 nothing, or why the app must not be stopped now
