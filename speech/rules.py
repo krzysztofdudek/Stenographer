@@ -33,10 +33,13 @@ AFAR_DB = 15.0
 # A reading in it stands without a mark when it has this probability among all languages. Measured on short sentences made with
 # `say`: Polish, English (also by the Polish voice), Russian, Spanish, German, French, Italian and Czech.
 CLEAR = 0.99
-# English needs far less. An accent takes from English and gives to the speaker's own language: on real voices with an accent the
-# right readings had 0.23 to 1, and made-up speech in a language outside the settings, heard as English, 0.03 at most. Polish
-# keeps CLEAR, because English by a Polish voice is heard as Polish at up to 0.97.
+# English needs far less on a track that is mainly in it. An accent takes from English and gives to the speaker's own language:
+# on real voices with an accent nearly all right readings had 0.2 to 1, and made-up speech in a language outside the settings,
+# heard as English, 0.03 at most. Polish keeps CLEAR: English by a Polish voice is heard as Polish at up to 0.97, and real Polish
+# has 0.99 and more.
 CLEAR_ENGLISH = 0.1
+# On a track mainly in another language: there, real pieces that had been read in Polish were heard as English at 0.35 to 0.5.
+CLEAR_ENGLISH_BESIDE = 0.9
 
 # A change of language inside one stretch of speech is looked for in windows of WINDOW seconds, LOOK apart, and half as far
 # apart in a stretch where one window is not in its language with PLAIN. CHANGE is what one change costs in log-probability.
@@ -56,7 +59,7 @@ PART_SHARE = 0.3
 # A cut part is clear at this probability among all languages. It is heard with little silence behind it, where right parts
 # made with `say` had 0.82 to 1, and 24 sentences in German, French, Italian and Czech 0.37 at most.
 CLEAR_PART = 0.9
-# The same for English: 0.4 at least on real voices, 0.18 at most for another language heard as English.
+# The same for English on a track mainly in it: 0.4 at least on real voices, 0.18 at most for another language heard as English.
 CLEAR_ENGLISH_PART = 0.4
 
 
@@ -275,9 +278,11 @@ def clearly_more(probabilities, one, other):
     return a > 0 and a / (a + b) >= CLEAR
 
 
-def clear(lang, part=False):
-    if lang == 'en':
+def clear(lang, main, part=False):
+    if lang == 'en' and main == 'en':
         return CLEAR_ENGLISH_PART if part else CLEAR_ENGLISH
+    if lang == 'en' and not part:
+        return CLEAR_ENGLISH_BESIDE
     return CLEAR_PART if part else CLEAR
 
 
@@ -286,13 +291,13 @@ def choose(probabilities, main, allowed, cut=None):
     language that decides: how sure it is of the words says nothing of a translation. `cut` is the language of a part that
     was cut out where the language changes: that one is settled."""
     if cut:
-        return cut, probabilities.get(cut, 0) < clear(cut, part=True)
+        return cut, probabilities.get(cut, 0) < clear(cut, main, part=True)
     heard = best(probabilities, allowed)
     if heard != main and not clearly_more(probabilities, heard, main):
         return main, True
     # Also the main language: a strong accent is heard as it with some doubt, and the reading is then a translation. This
     # takes speech in no language of the settings too.
-    return heard, probabilities.get(heard, 0) < clear(heard)
+    return heard, probabilities.get(heard, 0) < clear(heard, main)
 
 
 def unclear(reading):
