@@ -34,10 +34,10 @@ Muting yourself in a call does not mute this recording.
 
 ## Install from a release
 
-These lines install release 0.1.0:
+These lines install release 0.1.1:
 
 ```
-v=0.1.0; at=https://github.com/krzysztofdudek/Stenographer/releases/download/v$v
+v=0.1.1; at=https://github.com/krzysztofdudek/Stenographer/releases/download/v$v
 curl -fLO "$at/stenographer-$v-macos-arm64.tar.gz" -O "$at/stenographer-$v-macos-arm64.tar.gz.sha256" &&
 shasum -a 256 -c stenographer-$v-macos-arm64.tar.gz.sha256 &&
 tar -xzf stenographer-$v-macos-arm64.tar.gz && stenographer-$v/up
