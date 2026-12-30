@@ -136,6 +136,12 @@ async function models(context: Context, settings: Settings, meeting: Meeting, pl
 
 /** What the app asks for: only it transcribes, one meeting at a time. */
 export async function transcribe(context: Context, folder: string): Promise<Transcribed | Refusal> {
+  const done = await asked(context, folder);
+  // Deleted or moved since the app asked: nothing failed, and the app finds a moved meeting by its id.
+  return isRefusal(done) && done.kind === 'not-found' ? { outcome: 'nothing' } : done;
+}
+
+async function asked(context: Context, folder: string): Promise<Transcribed | Refusal> {
   const meeting = await meetingAt(context, folder);
   if (isRefusal(meeting)) return meeting;
   if (meeting.status === 'done' || meeting.status === 'empty') return { outcome: 'nothing' };

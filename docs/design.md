@@ -296,7 +296,7 @@ version                              0.1.0
 
 - Only the app transcribes: `import` and `process` hand it the meeting. `import` takes what ffmpeg reads and leaves the file alone. The date comes from its name (`2026-10-28 12-34-06`), else its age.
 - `learn` makes the prints of the answered samples anew.
-- Failure: `stenographer: <what and why>`, 1. Unknown words: the help, 2. `process` on a finished meeting changes nothing.
+- Failure: `stenographer: <what and why>`, 1. Unknown words: the help, 2. `process` on a finished meeting changes nothing. A meeting deleted or moved while it waits is no failure: the app shows no error, and finds a moved one again.
 
 ## up, check, off
 

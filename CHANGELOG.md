@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Deleting a meeting that waits for its transcription, or moving it to another area, no longer shows "Error: transcription failed" on the menu bar icon.
+
 ## 0.1.1 (2026-12-29)
 
 ### Fixed

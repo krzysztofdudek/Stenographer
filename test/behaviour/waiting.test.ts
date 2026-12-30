@@ -71,3 +71,19 @@ test('a sentence asked for in parts is cut once, and goes with its meeting', asy
   await made.app.meetings.delete(folder);
   assert.ok('refused' in (await made.app.meetings.sentence(id, 'app', 1, 4)));
 });
+
+test('a meeting deleted or moved after the app asked for it is nothing to transcribe, and no failure', async (t) => {
+  const made = await world(t);
+  const deleted = await made.record({ tracks: { app: [said('Bob', 1)] } });
+  assert.equal(await made.app.meetings.delete(deleted), 'deleted');
+  assert.deepEqual(await made.app.meetings.transcribe(deleted), { outcome: 'nothing' });
+  const moved = await made.record({ started: '2031-03-10T11:00:00.000Z', tracks: { app: [said('Bob', 1)] } });
+  const { id } = await meetingAt(made, moved);
+  assert.equal(await made.app.meetings.move(moved, 'Private'), 'moved');
+  assert.deepEqual(await made.app.meetings.transcribe(moved), { outcome: 'nothing' });
+  assert.deepEqual(made.notice.shown, []);
+  const [found] = (await made.app.meetings.all()).filter(({ meeting }) => meeting.id === id);
+  await done(made, found!.folder);
+  const byHand = await made.app.meetings.handOver(moved);
+  assert.ok('refused' in byHand && byHand.refused === 'no such meeting');
+});

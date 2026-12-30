@@ -37,6 +37,17 @@ func queueTests() {
     expect(q.next(now: at(31))?.id == "a")
   }
 
+  test("deleted or moved since it was asked for: no failure, and a moved one is asked for where it is now") {
+    var q = Queue()
+    q.look([meeting("a"), meeting("b")], now: at(0))
+    _ = q.next(now: at(0))
+    expect(!q.ended(0, after: nil, now: at(1)))
+    expect(q.next(now: at(1))?.id == "b")
+    let moved = Found(id: "b", folder: "/made/up/other/b", status: .recorded, attempts: 0, waits: nil, error: nil)
+    expect(!q.ended(0, after: moved, now: at(2)))
+    expect(q.next(now: at(2))?.folder == "/made/up/other/b")
+  }
+
   test("cut off by a crash it is begun again; asked for again after a failure it does not wait") {
     var q = Queue()
     q.look([meeting("a", .transcribing, attempts: 1), meeting("b", .failed, attempts: 1)], now: at(0))

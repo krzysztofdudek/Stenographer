@@ -16,6 +16,17 @@
       "app": "done"
     },
     {
+      "name": "the meeting was deleted or moved since the app asked",
+      "words": [
+        "process",
+        "/tmp/world/data/meetings/Work/2031.03.10 09.00 - Meeting",
+        "--owned"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "app": "no error; a moved meeting is found by its id"
+    },
+    {
       "name": "it waits",
       "words": [
         "process",
